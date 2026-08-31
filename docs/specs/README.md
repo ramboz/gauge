@@ -60,6 +60,7 @@
 | [015-manager-card-redesign](015-manager-card-redesign/spec.md) | 015-02 — compact milestone line + progress-scope label | **DONE** |  |
 | [015-manager-card-redesign](015-manager-card-redesign/spec.md) | 015-03 — stat-tile row | **DONE** |  |
 | [015-manager-card-redesign](015-manager-card-redesign/spec.md) | 015-04 — SVG sparklines | **DONE** |  |
+| [016-portfolio-table-view](016-portfolio-table-view/spec.md) | 016-01 — table view + cards⇄table toggle | DRAFT |  |
 
 ## Deferred slices
 
