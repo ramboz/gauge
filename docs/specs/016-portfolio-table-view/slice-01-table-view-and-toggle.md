@@ -34,9 +34,12 @@ at aligned columns instead of reading N cards.
 - ✅ Frozen design reference contains the table region
   (`docs/specs/012-portfolio-manager-analytics/design/manager-dashboard-mockup.html`,
   "▤ Table view" section — verified 2026-08-31).
-- [ ] **vellum measured redline** of the mockup's table region recorded
-  (composed-pilot Phase 2) and its measured values folded into AC3 —
-  replacing the hand-read values below where they disagree.
+- ✅ **vellum measured redline** of the mockup's table region recorded
+  (composed-pilot Phase 2, 2026-08-31): [`design/redline-table.md`](design/redline-table.md)
+  (schema-valid per vellum `validate_redline.py`) +
+  [`design/redline-verification.md`](design/redline-verification.md) —
+  **7 CONFIRMED · 0 CORRECTED · 1 not-determinable** (ok/bad status styling,
+  scoped in AC3). No hand-read value needed replacing.
 - [ ] servo design-eval second screen wired + frozen (composed-pilot Phase 3;
   see AC7's gate).
 
@@ -55,8 +58,13 @@ at aligned columns instead of reading N cards.
    `committed` / `fallback` chip; Progress = the same % the card bar shows;
    Velocity / Cost (tokens + ~$) / Agent % = the 015-03 stat-tile values.
    `/api/data` and `src/*.mjs` unchanged.
-3. **Design values per the mockup** *(hand-read 2026-08-31 — pending vellum
-   measured-redline verification, see DoR)*:
+3. **Design values per the mockup** *(vellum-verified 2026-08-31 — see
+   [`design/redline-verification.md`](design/redline-verification.md); the
+   measured redline [`design/redline-table.md`](design/redline-table.md)
+   **governs where this list is silent** — typography inheritance
+   (`system-ui`, line-height 1.5, header weight 700), word-space gaps,
+   the dark-scheme palette, and measured absences (no hover / zebra /
+   sticky header / fixed column widths))*:
    - table container: full-width, `border-collapse: collapse`, background
      `var(--card)`, `1px solid var(--border)`, `border-radius: 12px`,
      `overflow: hidden`;
@@ -71,9 +79,13 @@ at aligned columns instead of reading N cards.
      `font-size: 11px`, background `var(--inset)`;
    - progress cell: `56×6px` mini-bar (track `var(--inset)`, fill
      `var(--accent)`, `border-radius: 3px`) + right-aligned %-figure
-     (~`34px` column, tabular-nums), no wrapping;
-   - status cell: RAG dot + status phrase at `font-size: 12px` in the
-     band's semantic color (warn/bad/ok/gray — same palette as the cards).
+     (`34px` inline-block span, tabular-nums), no wrapping;
+   - status cell: RAG dot (`9px` round) + status phrase at
+     `font-size: 12px` in the band's semantic color, same custom-property
+     palette as the cards. *Measured for warn + gray (the only bands the
+     mockup renders); ok/bad cells extrapolate the same pattern from the
+     palette tokens (`--good` / `--bad`) — extrapolation noted, not a
+     measured fact (redline verification 7b).*
 4. **Worst-first default order.** Rows sort by the existing `ragSortKey`
    (identical to the card grid's order) — attention worst-first, stable
    within a band.
