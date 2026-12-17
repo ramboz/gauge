@@ -120,7 +120,19 @@ def test_jig_lint_is_clean():
 def test_conventions_rewritten_for_python_and_jig_v3():
     text = (ROOT / "docs/conventions.md").read_text()
     for needle in ("Python 3.9", "pytest", "ruff", "jig v3", "Never write to",
-                   "unknown", "secret", "sensitive"):
+                   "provenance", "unknown", "secret", "sensitive"):
         assert needle in text, needle
     for gone in ("wizard-generated", "spec-workflow", "project-dashboard", "Node", "npm"):
         assert gone not in text, gone
+
+
+def test_closed_adrs_are_untouched_by_adoption():
+    from test_skeleton import EXPECTED, KEPT, digest
+
+    files, key = KEPT["closed ADRs 0001-0018"]
+    assert digest(files()) == EXPECTED[key]
+
+
+def test_no_v2_getting_started_doc_left():
+    assert not (ROOT / "docs/adoption-readiness.md").exists()
+    assert "specs/README.md" not in (ROOT / "docs/bugs/README.md").read_text()

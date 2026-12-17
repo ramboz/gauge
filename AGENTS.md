@@ -48,12 +48,12 @@ The workflow:
    say a turn is done.
 5. Only the owner moves a spec or slice from `draft` to `ready`.
 
-When upgrading jig, bump the marketplace `ref` in `.claude/settings.json` and `JIG_REF`
-in `.github/workflows/jig-check.yml` together.
+When upgrading jig, bump the marketplace `ref` in `.claude/settings.json` and, once CI
+exists (slice 017-03), `JIG_REF` in `.github/workflows/jig-check.yml` together.
 
 ## Stack
 
-- Python 3.9+, standard library only (ADR-0020). CI runs 3.9 and 3.12.
+- Python 3.9+, standard library only (ADR-0020). CI (slice 017-03) runs 3.9 and 3.12.
 - Tests with pytest under `test/`.
 - ruff, configured in `ruff.toml`.
 - The package is `gauge/`; the CLI is `python3 -m gauge` or `bin/gauge`.

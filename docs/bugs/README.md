@@ -1,10 +1,7 @@
 # Bug Status Board
 
-> Status: Draft (wizard-generated)
->
-> Current state of tracked defects for Gauge. Related:
-> [Spec Status Board](../specs/README.md). Check both boards before folding
-> reported defects into spec acceptance criteria.
+> Defects tracked under jig v2 (history). New bugs follow jig v3's `fix` skill
+> (see [AGENTS.md](../../AGENTS.md)).
 
 | ID | slug | severity | tier | status | reproduces? | regression test | claimed_by | escalated_to | Notes |
 |----|------|----------|------|--------|-------------|-----------------|------------|--------------|-------|

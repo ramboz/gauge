@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 017-02: jig v3 as a plugin; v2 scaffold retired
