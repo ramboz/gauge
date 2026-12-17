@@ -16,9 +16,9 @@ from pathlib import Path
 SLUG = re.compile(r"^[a-z0-9-]+$")
 SPEC_DIR = re.compile(r"^(\d{3})-")
 SLICE_FILE = re.compile(r"^slice-(\d{2})-.*\.md$")
-SPEC_TRAILER = re.compile(r"^Jig-Spec: *(.+?) *$", re.M)
-BUG_TRAILER = re.compile(r"^Jig-Bug: *(.+?) *$", re.M)
-REVIEW_TRAILER = re.compile(r"^Jig-Review: *(\S+)(?: .*?)?(?: covers:(\S+))? *$", re.M)
+TRAILER = re.compile(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$")
+REVIEW = re.compile(r"^(\S+)(?: .*?)?(?: covers:(\S+))?$")
+KEY_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*:|\(cherry picked from commit ")
 DONE_LINE = re.compile(r"^\+status:\s*done\s*$", re.I)
 
 
@@ -160,18 +160,42 @@ def _ids(value: str) -> list:
     return [v.strip() for v in value.split(",") if v.strip()]
 
 
+def closing_trailers(msg: str) -> list:
+    """The trailer lines closing a commit message, the way jig reads them (jig v3
+    gitx._closing_trailers): the run of last paragraphs made only of `Key: value` lines,
+    which may be split by blank lines. Prose stops the run; the subject never counts; an
+    indented line continues the one above."""
+    block: list = []
+    for para in reversed(re.split(r"\n\s*\n", msg.strip())[1:]):
+        lines = re.sub(r"\n[ \t]+", " ", para).splitlines()
+        if not all(KEY_LINE.match(ln) for ln in lines):
+            break
+        block = lines + block
+    return block
+
+
 def trailers(repo) -> dict:
     """commit sha -> {"at", "slices", "bugs", "reviews"} for commits with jig trailers.
 
-    Only the closing trailer block counts (git's own parsing), as jig reads it; only
-    commits touching the project folder are read."""
-    log = _git(Path(repo), "log", "--format=%x1e%H%x1f%cI%x1f%(trailers:unfold)", "--", ".")
+    Only the closing trailer lines count, as jig reads them; only commits touching the
+    project folder are read."""
+    log = _git(Path(repo), "log", "--format=%x1e%H%x1f%cI%x1f%B", "--", ".")
     out = {}
     for rec in (log or "").split("\x1e")[1:]:
         sha, at, body = (rec.split("\x1f", 2) + ["", ""])[:3]
-        slices = [i for m in SPEC_TRAILER.findall(body) for i in _ids(m)]
-        bugs = [i for m in BUG_TRAILER.findall(body) for i in _ids(m)]
-        reviews = [{"verdict": v, "covers": _ids(c)} for v, c in REVIEW_TRAILER.findall(body)]
+        slices, bugs, reviews = [], [], []
+        for line in closing_trailers(body):
+            m = TRAILER.match(line)
+            if not m:
+                continue
+            key, value = m.groups()
+            if key == "Jig-Spec":
+                slices += _ids(value)
+            elif key == "Jig-Bug":
+                bugs += _ids(value)
+            elif key == "Jig-Review":
+                r = REVIEW.match(value)
+                reviews.append({"verdict": r.group(1), "covers": _ids(r.group(2) or "")})
         if slices or bugs or reviews:
             out[sha.strip()] = {"at": at, "slices": slices, "bugs": bugs, "reviews": reviews}
     return out

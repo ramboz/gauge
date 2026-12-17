@@ -164,6 +164,9 @@ def test_trailers_map_commits_to_slices_and_reviews(tmp_path):
     write(repo, "a.txt", "4")
     git(repo, "commit", "-qam", "docs: quote\n\nCommits name their slice with a line like\n"
         "Jig-Spec: 999-01\nin the trailer block.\n\nSigned-off-by: x <x@example.com>")
+    write(repo, "a.txt", "5")
+    git(repo, "commit", "-qam", "feat: split\n\nBody.\n\nJig-Spec: 007-03\n\n"
+        "Co-Authored-By: x <x@example.com>\nJig-Review: pass tree:t r\n  covers:007-03")
     write(repo, "sub/b.txt", "1")
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "feat: sub\n\nJig-Spec: 008-01")
@@ -171,7 +174,9 @@ def test_trailers_map_commits_to_slices_and_reviews(tmp_path):
     assert len(jig.trailers(repo / "sub")) == 1
     t = jig.trailers(repo)
     assert "999-01" not in [s for v in t.values() for s in v["slices"]]
-    t = {k: v for k, v in t.items() if v["slices"] != ["008-01"]}
+    split = next(v for v in t.values() if v["slices"] == ["007-03"])
+    assert split["reviews"] == [{"verdict": "pass", "covers": ["007-03"]}]
+    t = {k: v for k, v in t.items() if v["slices"] not in (["008-01"], ["007-03"])}
     assert len(t) == 2
     first = next(v for v in t.values() if v["slices"])
     assert first["slices"] == ["007-01", "007-02"]
@@ -214,3 +219,14 @@ def test_no_specs_folder_is_empty_and_changes_nothing(tmp_path, monkeypatch):
     got = jig.read(tmp_path)
     assert got["specs"] == [] and got["slices"] == [] and got["warnings"] == []
     assert git(tmp_path, "status", "--porcelain") == before
+
+
+def test_trailers_match_real_jig_commit_shapes():
+    msg = ("feat(x): y\n\nProse mentioning\nJig-Spec: 999-01 inline.\n\nJig-Spec: 018-02\n\n"
+           "Co-Authored-By: A <a@example.com>\nClaude-Session: https://example.invalid/s\n"
+           "Jig-Review: pass tree:abc fresh covers:018-02")
+    assert jig.closing_trailers(msg) == [
+        "Jig-Spec: 018-02", "Co-Authored-By: A <a@example.com>",
+        "Claude-Session: https://example.invalid/s",
+        "Jig-Review: pass tree:abc fresh covers:018-02"]
+    assert jig.closing_trailers("Jig-Spec: 001-01") == []
