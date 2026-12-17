@@ -222,30 +222,50 @@ Each adapter fills only the dimensions it has evidence for. Joins happen in one 
 | 0022 | **Spend record and attribution precedence:** host units, no price table, unattributed reported, the order in §4 | New. It's the contract hopper and servo can read. |
 | 0023 | **jig v3 as a plugin; v2 scaffold retired; cost.py taken over from jig** | New. Coordinate with jig on the cost.py handover. |
 
-## 8. Plan (build order: adapters first)
+## 8. Owner decisions (2026-12-17) and the resulting plan
 
-Line budgets count product code only. Tests, generated `hosts/`, workflows and skill text aren't counted, and release scripts are counted separately, as in hopper's plan.
+The owner's answers came through the coordinating session on 2026-12-17. Two differ
+from this note's recommendations, and they override §1, §4.1 and §7 where they disagree:
 
-| # | Work item | Acceptance criteria (summary) | Budget |
-|---|---|---|---|
-| W0 | **Ground:** Python skeleton, jig v3 plugin, retire v2 (after the decisions) | `gauge --help` runs on 3.9. The Node runtime, server and HTML are removed. `jig lint` is clean. `.claude/settings.json` pins jig-v3. Closed ADRs are untouched. | ≤ 100 |
-| W1 | **Host-log adapters** (port of cost.py) | `gauge spend --json` emits v1 spend records for synthetic Claude, Copilot and Codex fixtures. The Claude total equals the fixture's `cost-state` within $0.01. A session with no total is reported as not priced, never 0. No price table. cost.py's tests are ported and pass. | ≤ 1,300 (mostly moved) |
-| W2 | **jig adapter** | Reads `jig status --json` when available, else the frontmatter. Fills slice, spec and release by the §4 precedence, from `jig tag item=`, `Jig-Spec` trailers and files touched. `item_source` is set on every record. A dangling `release:` gives a warning. | ≤ 250 |
-| W3 | **servo and hopper adapters** | A run in a synthetic ledger and passes file is joined to its session and slice through `run_id` and the `hopper/NNN-MM` branch. A settled-total mismatch is shown. Missing ledger or passes files mean "no runs", not an error. Nothing is written to either repo. | ≤ 250 |
-| W4 | **shaper adapter** | Release title and status from `docs/releases/<slug>.md`. Appetite and handoff are shown as text and never parsed. | ≤ 120 |
-| W5 | **Rollup, report and skills** | `--by` any dimensions. `--md` prints tables with per-source shares and `unattributed`. `gauge status` prints per-project release and spec state with spend. A `gauge` skill per host runs the CLI and shows the markdown unchanged. | ≤ 400 |
-| W6 | **Packaging, CI and release** (copy hopper spec 002) | Three host packages from one source with a `--check` drift guard. CI as in servo. release-please with one smoke-tested zip per host. | scripts ≤ 600 |
+- **Language:** Python 3.9+ stdlib with pytest ([ADR-0020](../decisions/adr-0020-python-stdlib-runtime.md)).
+- **Host UI:** a `gauge` skill per host with markdown tables now. The Claude Code
+  statusline comes later ([ADR-0021](../decisions/adr-0021-host-is-the-ui.md)).
+- **Forecasts stay in scope** (differs from §1's "park"):
+  - Forecast, RAG and attention are rebuilt in Python, at release level.
+  - Spend goes down to spec and slice
+    ([ADR-0019](../decisions/adr-0019-pegboard-spend-and-release-lens.md)).
+- **cost.py: build on it, don't take it over** (differs from §4.1):
+  - gauge runs jig's `v3/tools/cost.py` at a pinned commit, or from a configured
+    checkout.
+  - jig adds a per-record JSON output, aiming at `schemas/spend-record-v1.schema.json`.
+  - gauge owns the joins and the reports
+    ([ADR-0022](../decisions/adr-0022-spend-record-and-attribution.md)).
+- **Old code:** the Node code is deleted and the v2 scaffold retired on `v1-poc`.
+  - jig v3 becomes a plugin, as in hopper `fb21d40`.
+  - CI, release and packaging are copied from hopper `main` at `6df464c`
+    ([ADR-0023](../decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md)).
+- **`docs/conventions.md`:** rewritten for v3 (owner-approved), not retired.
+- **Activity taxonomy:** the ten kinds in §3, with `coordinate` folded into `dispatch`.
+  This is the working default, listed in spec 019 for the owner's approval.
+- **Sibling contracts:**
+  - servo mints `PEGBOARD_RUN_ID` in `ready launch`.
+  - `ready check --slice` defaults `goal` to the slice id.
+  - The `PEGBOARD_*` names stay.
+  - hopper 001-03 now records the run id (AC 13).
 
-**Total product appetite:** about 2.4K lines (stop and re-shape at 3K), against today's 6.4K.
+**Plan:** release plan [gauge-v1](../releases/gauge-v1.md) (`candidate`). Specs, all
+`draft`, in build order:
 
-## Owner decisions needed
+| Spec | Slices | Product-line budget |
+|---|---|---|
+| [017](../specs/017-python-ground/spec.md): Python ground | skeleton and Node removal; jig v3 plugin and v2 retirement; CI | ≤ 100 |
+| [018](../specs/018-pegboard-adapters/spec.md): adapters | registry; jig; shaper; servo; hopper; cost.py runner | ≤ 650 |
+| [019](../specs/019-spend-report/spec.md): `gauge spend` | join and precedence; rollup and output | ≤ 400 |
+| [020](../specs/020-release-forecast/spec.md): `gauge status` | history from git; forecast and RAG; attention; output | ≤ 750 |
+| [021](../specs/021-hosts-and-release/spec.md): hosts and release | skill and packages; release-please and zips | scripts ≤ 600 (copied) |
 
-1. **Language:** switch to Python 3.9 stdlib (recommended), or stay on Node and port cost.py.
-2. **Host UI surface:** a skill with markdown tables on all three hosts (recommended), and whether a Claude Code statusline item follows as an add-on.
-3. **ADR-0017 change:** accept the reframe (ADR-0019) where spend goes down to slices while status stays at milestone/release level, and park forecast, RAG and attention. Or keep those in scope.
-4. **cost.py takeover:** gauge takes `jig/v3/tools/cost.py` and its tests, and jig later removes it or points at gauge. This needs the jig owner/session to agree.
-5. **v2 scaffold retirement:** the removal list in §6 and running jig `adopt` on the old specs.
-6. **`docs/conventions.md`:** keep, rewrite for v3, or retire. It can't be edited without the owner's approval.
-7. **Activity taxonomy:** the ten kinds in §3, and whether `coordinate` folds into `dispatch`.
-8. **Sibling contract asks** (for the coordinator to relay): hopper records `run_id` and fixes the `passes.jsonl` field names in 001-03. servo confirms that `goal` is the slice id when launched with `--slice`. Both should settle the `PEGBOARD_*` names.
-9. **Fate of the old work:** delete the Node code on `v1-poc` in W0 (it stays in `main`'s history), or keep it under `legacy/` until v1 ships.
+The total is about 1.9K product lines; stop and re-shape at 2.6K. This replaces the
+earlier 2.4K estimate:
+
+- the 1.3K cost.py port is gone (it's run from jig instead);
+- about 750 lines of forecast work are added.

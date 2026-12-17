@@ -1,0 +1,56 @@
+---
+status: draft
+release: gauge-v1
+---
+
+# 020: Will it hold: release progress, forecast, RAG and attention
+
+> Drafted 2026-12-17 on `v1-poc` from the owner's decisions relayed that day. Only the owner marks it `ready`.
+
+## Problem
+
+The owner kept forecasts in v1 (2026-12-17). For each project's shaper releases, gauge
+must say:
+
+- how far along a release is;
+- whether it will hold, by the tiers of ADR-0012, ADR-0013 and ADR-0018 (rebuilt in
+  Python, not translated);
+- which project needs a hand next.
+
+Under [ADR-0019](../../decisions/adr-0019-pegboard-spend-and-release-lens.md), the
+milestone is a shaper release, and its progress is the share of its specs' slices that
+are `done`.
+
+## In scope
+
+- **Progress history:** reconstructed from git each run. There is no stored
+  observations folder.
+- **Forecast tiers:**
+  - a hard deadline gives green or red;
+  - an appetite window gives green or amber, with `over-appetite` read as cutline-due;
+  - with no committed target, the read is neutral: `advancing` or `stalled`;
+  - otherwise `unknown`.
+- **RAG:** mapped from those tiers.
+- **Attention queue:** deterministic and explained (ADR-0013), from fixed inputs.
+- **`gauge status`** with `--json` and `--md`, including each release's spend so far,
+  from 019.
+
+## Not in scope
+
+- Parsing appetite or handoff prose for dates. Targets are curated in the registry
+  (ADR-0011).
+- Slice or session detail, beyond counts.
+- A people dimension.
+
+## Rules carried over
+
+- Unknown never reads as zero or healthy.
+- Every `unknown` carries a reason: `no-release-plan`, `insufficient-history`,
+  `target-unknown`, or `deadline-passed` while open.
+
+## Slices
+
+- [020-01: Release progress history from git](slice-01-history.md)
+- [020-02: Forecast tiers and RAG](slice-02-forecast.md)
+- [020-03: Attention queue](slice-03-attention.md)
+- [020-04: `gauge status` output](slice-04-status.md)

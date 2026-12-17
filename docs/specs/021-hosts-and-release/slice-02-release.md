@@ -1,0 +1,25 @@
+---
+status: draft
+---
+
+# 021-02: Release with release-please and per-host zips
+
+## Acceptance Criteria
+
+1. `.github/release-please-config.json` uses:
+   - `release-type: simple`;
+   - a `v` in the tag and no component;
+   - hopper's changelog sections;
+   - `extra-files` that bump every committed `plugin.json` version.
+2. `.github/.release-please-manifest.json` makes the first proposed release `v1.0.0`.
+   gauge's earlier `0.2.0` was never released.
+3. `python3 scripts/build_release_zip.py --host <claude|codex|copilot> --version X.Y.Z`
+   writes `dist/gauge-<host>-vX.Y.Z.zip`.
+   - It exits 2 for an unknown host.
+   - It exits 2 for a version that doesn't match `plugin.json`.
+4. `--smoke-test <zip>` extracts the zip, checks its manifest, and runs `gauge --help`.
+   - It exits non-zero if any step fails.
+   - Tests cover a good zip and one missing its manifest.
+5. `.github/workflows/release.yml` runs release-please on pushes to `main`. When a
+   release is created, it builds, smoke-tests and uploads the three zips.
+6. Nothing in this slice creates a tag or release by hand.
