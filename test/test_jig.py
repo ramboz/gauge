@@ -45,6 +45,27 @@ def test_other_versions_fall_back_with_a_warning(tmp_path, monkeypatch):
     assert len(got["specs"]) == 2
 
 
+def test_version_must_be_the_integer_1(tmp_path, monkeypatch):
+    for v in ("true", "1.0", '"1"'):
+        monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, '{"version": %s, "specs": []}' % v))
+        assert jig.read(REPO)["source"] == "frontmatter", v
+
+
+def test_done_at_ignores_the_users_diff_prefix_setting(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    repo = tmp_path / "r"
+    shutil.copytree(REPO / "docs", repo / "docs")
+    git(repo, "init", "-q")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "add", date="2026-10-01T09:00:00+00:00")
+    for k, v in {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "diff.noprefix",
+                 "GIT_CONFIG_VALUE_0": "true", "GIT_CONFIG_KEY_1": "color.diff",
+                 "GIT_CONFIG_VALUE_1": "always"}.items():
+        monkeypatch.setenv(k, v)
+    got = {x["id"]: x for x in jig.read(repo)["slices"]}
+    assert got["007-01"]["done_at"] == "2026-10-01T09:00:00+00:00"
+
+
 def test_failing_jig_falls_back(tmp_path, monkeypatch):
     monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, "boom", code=3))
     got = jig.read(REPO)
@@ -140,7 +161,17 @@ def test_trailers_map_commits_to_slices_and_reviews(tmp_path):
     git(repo, "commit", "-qam", "fix: b\n\nJig-Bug: 003")
     write(repo, "a.txt", "3")
     git(repo, "commit", "-qam", "chore: nothing")
+    write(repo, "a.txt", "4")
+    git(repo, "commit", "-qam", "docs: quote\n\nCommits name their slice with a line like\n"
+        "Jig-Spec: 999-01\nin the trailer block.\n\nSigned-off-by: x <x@example.com>")
+    write(repo, "sub/b.txt", "1")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "feat: sub\n\nJig-Spec: 008-01")
+    assert list(jig.trailers(repo / "sub").values())[0]["slices"] == ["008-01"]
+    assert len(jig.trailers(repo / "sub")) == 1
     t = jig.trailers(repo)
+    assert "999-01" not in [s for v in t.values() for s in v["slices"]]
+    t = {k: v for k, v in t.items() if v["slices"] != ["008-01"]}
     assert len(t) == 2
     first = next(v for v in t.values() if v["slices"])
     assert first["slices"] == ["007-01", "007-02"]

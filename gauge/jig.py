@@ -93,7 +93,7 @@ def _from_jig(repo: Path, warnings: list):
         warnings.append(f"jig: `jig status --json` gave no JSON (exit {out.returncode}); "
                         "read the spec files instead")
         return None
-    if data.get("version") != 1:
+    if type(data.get("version")) is not int or data.get("version") != 1:
         warnings.append(f"jig: `jig status --json` is version {data.get('version')}, "
                         "gauge reads version 1; read the spec files instead")
         return None
@@ -117,7 +117,8 @@ def _done_at(repo: Path) -> dict:
     """slice path -> commit time (ISO) of the first commit that set `status: done`."""
     # --relative: paths relative to the project folder, which may sit below the git top level
     log = _git(repo, "log", "--reverse", "--format=%x1e%cI", "-p", "--unified=0",
-               "--no-renames", "--relative", "--", "docs/specs")
+               "--no-renames", "--relative", "--no-color", "--src-prefix=a/",
+               "--dst-prefix=b/", "--", "docs/specs")
     found, when, path = {}, None, None
     for line in (log or "").split("\n"):
         if line.startswith("\x1e"):
@@ -160,8 +161,11 @@ def _ids(value: str) -> list:
 
 
 def trailers(repo) -> dict:
-    """commit sha -> {"at", "slices", "bugs", "reviews"} for commits with jig trailers."""
-    log = _git(Path(repo), "log", "--format=%x1e%H%x1f%cI%x1f%B")
+    """commit sha -> {"at", "slices", "bugs", "reviews"} for commits with jig trailers.
+
+    Only the closing trailer block counts (git's own parsing), as jig reads it; only
+    commits touching the project folder are read."""
+    log = _git(Path(repo), "log", "--format=%x1e%H%x1f%cI%x1f%(trailers:unfold)", "--", ".")
     out = {}
     for rec in (log or "").split("\x1e")[1:]:
         sha, at, body = (rec.split("\x1f", 2) + ["", ""])[:3]
