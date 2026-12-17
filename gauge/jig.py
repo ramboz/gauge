@@ -13,13 +13,14 @@ import shutil
 import subprocess
 from pathlib import Path
 
-SLUG = re.compile(r"^[a-z0-9-]+$")
+SLUG = re.compile(r"[a-z0-9-]+")  # used with fullmatch: `$` would accept a trailing newline
 SPEC_DIR = re.compile(r"^(\d{3})-")
 SLICE_FILE = re.compile(r"^slice-(\d{2})-.*\.md$")
 TRAILER = re.compile(r"^(Jig-[A-Za-z]+):\s*(.*?)\s*$")
 REVIEW = re.compile(r"^(\S+)(?: .*?)?(?: covers:(\S+))?$")
 KEY_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*:|\(cherry picked from commit ")
-DONE_LINE = re.compile(r"^\+status:\s*done\s*$", re.I)
+# fullmatch; the key is case-sensitive, as in jig
+DONE_LINE = re.compile(r"\+status:[ \t]*(?i:done)[ \t]*")
 
 
 def _git(repo: Path, *args: str):
@@ -125,7 +126,7 @@ def _done_at(repo: Path) -> dict:
             when = line[1:].strip()
         elif line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
-        elif path and path not in found and DONE_LINE.match(line):
+        elif path and path not in found and DONE_LINE.fullmatch(line):
             found[path] = when
     return found
 
@@ -146,7 +147,7 @@ def read(repo) -> dict:
         m = SPEC_DIR.match(str(s.get("id") or ""))
         num = m.group(1) if m else None
         if s["release"] is not None and not (isinstance(s["release"], str)
-                                             and SLUG.match(s["release"])):
+                                             and SLUG.fullmatch(s["release"])):
             warnings.append(f"jig: spec {s.get('id')}: release {s['release']!r} "
                             "is not a safe slug; ignored")
             s["release"] = None

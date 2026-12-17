@@ -34,6 +34,7 @@ def test_uses_jig_status_json_v1_and_ignores_unknown_keys(tmp_path, monkeypatch)
     assert got["source"] == "jig status --json"
     assert got["specs"][0]["slices"][0]["status"] == "ready"
     assert "new_field" not in got["specs"][0]
+    assert set(got["specs"][0]["slices"][0]) == {"id", "path", "status"}
     assert got["warnings"] == []
 
 
@@ -201,12 +202,14 @@ def test_unsafe_slug_from_jig_status_too(tmp_path, monkeypatch):
         {"id": "009-x", "path": "docs/specs/009-x/spec.md", "status": "draft",
          "release": "a/b", "slices": []},
         {"id": "010-y", "path": "docs/specs/010-y/spec.md", "status": "draft",
-         "release": 5, "slices": []}]}
+         "release": 5, "slices": []},
+        {"id": "011-z", "path": "docs/specs/011-z/spec.md", "status": "draft",
+         "release": "checkout-v2\n", "slices": []}]}
     (tmp_path / "docs/specs").mkdir(parents=True)
     monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, json.dumps(payload)))
     got = jig.read(tmp_path)
-    assert [s["release"] for s in got["specs"]] == [None, None]
-    assert len(got["warnings"]) == 2
+    assert [s["release"] for s in got["specs"]] == [None, None, None]
+    assert len(got["warnings"]) == 3
 
 
 def test_no_specs_folder_is_empty_and_changes_nothing(tmp_path, monkeypatch):
