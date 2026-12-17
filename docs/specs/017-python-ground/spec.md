@@ -46,7 +46,8 @@ built on it until that ground exists.
   - `012-01`, which was already `done`.
   Each got one placeholder item at the end, as jig's `adopt` skill prescribes. The note
   says the AC was added at adoption, and the earlier text is unchanged. Without it, AC 4's
-  "`jig lint` exits 0" can't hold.
+  "`jig lint` exits 0" can't hold. **Accepted by the owner on 2026-12-17** ("Accept the
+  placeholders"), relayed by the coordinating session.
 - **017-02 AC 3:** `.servo/install.json` and `.servo/refinement-todo.md` are servo v0
   scaffold, not jig v2. They are left in place: the AC doesn't name them, and servo v1
   owns its own setup.
