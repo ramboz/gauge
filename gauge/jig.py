@@ -39,11 +39,15 @@ def _frontmatter(path: Path) -> dict:
         text = path.read_text(errors="replace")
     except OSError:
         return {}
-    if not text.startswith("---\n"):
+    lines = text.split("\n")
+    if lines[0].rstrip() != "---":
         return {}
-    head = text[4:].split("\n---", 1)[0]
+    try:
+        end = next(i for i, line in enumerate(lines[1:], 1) if line.rstrip() == "---")
+    except StopIteration:
+        return {}  # unterminated: jig reads no status either
     out = {}
-    for line in head.splitlines():
+    for line in lines[1:end]:
         key, sep, value = line.partition(":")
         if sep and key.strip() and not key.startswith((" ", "\t")):
             out[key.strip()] = value.strip().lower()
@@ -93,8 +97,15 @@ def _from_jig(repo: Path, warnings: list):
         warnings.append(f"jig: `jig status --json` is version {data.get('version')}, "
                         "gauge reads version 1; read the spec files instead")
         return None
+    raw = data.get("specs")
+    if not isinstance(raw, list) or not all(
+            isinstance(s, dict) and isinstance(s.get("slices", []), list)
+            and all(isinstance(x, dict) for x in s.get("slices", [])) for s in raw):
+        warnings.append("jig: `jig status --json` has an unexpected shape; "
+                        "read the spec files instead")
+        return None
     specs = []
-    for s in data.get("specs") or []:
+    for s in raw:
         specs.append({"id": s.get("id"), "path": s.get("path"), "status": s.get("status"),
                       "release": s.get("release"),
                       "slices": [{"id": x.get("id"), "path": x.get("path"),
@@ -104,8 +115,9 @@ def _from_jig(repo: Path, warnings: list):
 
 def _done_at(repo: Path) -> dict:
     """slice path -> commit time (ISO) of the first commit that set `status: done`."""
+    # --relative: paths relative to the project folder, which may sit below the git top level
     log = _git(repo, "log", "--reverse", "--format=%x1e%cI", "-p", "--unified=0",
-               "--no-renames", "--", "docs/specs")
+               "--no-renames", "--relative", "--", "docs/specs")
     found, when, path = {}, None, None
     for line in (log or "").split("\n"):
         if line.startswith("\x1e"):
@@ -130,10 +142,12 @@ def read(repo) -> dict:
     done = _done_at(repo) if specs else {}
     slices = []
     for s in specs:
-        num = (s.get("id") or "")[:3]
-        if s["release"] is not None and not SLUG.match(str(s["release"])):
-            warnings.append(f"jig: spec {num}: release {s['release']!r} is not a safe slug; "
-                            "ignored")
+        m = SPEC_DIR.match(str(s.get("id") or ""))
+        num = m.group(1) if m else None
+        if s["release"] is not None and not (isinstance(s["release"], str)
+                                             and SLUG.match(s["release"])):
+            warnings.append(f"jig: spec {s.get('id')}: release {s['release']!r} "
+                            "is not a safe slug; ignored")
             s["release"] = None
         for x in s["slices"]:
             slices.append({**x, "spec": num, "release": s["release"],
