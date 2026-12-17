@@ -21,7 +21,7 @@ Evidence, gathered in this container (Node 22, Python 3.13):
 | `node src/cli.mjs` with a 3-project config (gauge, jig v3, hopper) | Works. It prints observation-v1 JSON. The jig adapter reads v3 lowercase statuses (it upper-cases them) and counts specs and slices. It doesn't know about `release:` or trailers, and has nothing on spend. |
 | `src/cost.mjs` | Claude Code only. It prices tokens from a hard-coded, "illustrative" price table, so the numbers are invented. It has no activity, spec or release attribution. |
 | jig v3 `v3/tools/cost.py` on this container's `~/.claude` | Prints "no costs found in 1 session logs". The only transcript is this session, which has no `cost-state` record yet. This is the right behaviour (unknown, not $0), and it shows a live session isn't priced until the host writes a total. |
-| jig v3 `test_cost.py` | 74 pass. |
+| jig v3 `test_cost.py` | 74 pass. Run on the synthetic fixtures in `test/fixtures/pegboard/`, `cost.py` gives the expected totals: $1.50, 5.0 credits, 9,000 tokens, with 1 session left out as not yet priced. |
 | `jig lint docs/specs` (jig v3, branch `claude/v3-factory-gaps`) on gauge | 12 findings: v2 statuses `deferred` and `abandoned`, and one slice with no ACs. gauge's spec tree isn't v3-clean. |
 | `jig status --json` on gauge and on hopper | Works on both: 16 specs and 46 slices on gauge, the 2 specs on hopper. This is the right input for a jig adapter. |
 
@@ -36,7 +36,7 @@ Two conclusions follow:
 |---|---|---|---|
 | `src/server.mjs`, `public/index.html` | 197 + 671 | **Drop** | The host becomes the UI (§2). |
 | Manager card: `milestone.mjs`, `trends.mjs`, `team.mjs`, card parts of `observation.mjs`; specs 011/015/016; `.servo/design-eval/`, `oracle.sh` | ~1.3K | **Drop** | Built only to serve the HTML card. |
-| SessionEnd/Start capture hooks: `session-*.mjs`, `live-tail.mjs`, `capture-hygiene.mjs`, `hook-install.mjs`, `scripts/session-*-hook.mjs` | ~550 | **Drop** | The hosts already keep complete session logs, and servo's Stop hook already records runs. gauge reads both when asked and needs no hook of its own. This is also where the failing test sits. |
+| SessionEnd/Start capture hooks: `session-*.mjs`, `live-tail.mjs`, `capture-hygiene.mjs`, `hook-install.mjs`, `scripts/session-*-hook.mjs` | ~600 | **Drop** | The hosts already keep complete session logs, and servo's Stop hook already records runs. gauge reads both when asked and needs no hook of its own. This is also where the failing test sits. |
 | Forecast, RAG and attention (`derive.mjs`), `backfill.mjs`, `velocity.mjs` | ~700 | **Park** | Not in the ask. Bring back on the new stack once spend works, if it's still wanted. |
 | `cost.mjs` and its price table | 604 | **Drop** | Superseded by cost.py's host-recorded totals (§4.1). |
 | Project registry (`config.mjs`), state kept outside source repos (ADR-0005), read-only rule, provenance and freshness, "unknown, never zero" | concepts, ~260 lines of code | **Keep as rules**; port the small registry | These are what's worth carrying forward. |
