@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 018-04: servo adapter
