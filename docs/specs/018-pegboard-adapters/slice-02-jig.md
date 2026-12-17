@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 018-02: jig v3 adapter
