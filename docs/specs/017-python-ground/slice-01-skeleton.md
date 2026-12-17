@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 017-01: Python skeleton replaces the Node runtime

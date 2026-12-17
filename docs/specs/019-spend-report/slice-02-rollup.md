@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 019-02: `gauge spend` rollup and output

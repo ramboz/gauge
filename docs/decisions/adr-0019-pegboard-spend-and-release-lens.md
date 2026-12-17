@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0019: Reframe gauge as the pegboard's spend and release lens
 
 ## Status
 
-Proposed (2026-12-17). Narrows [ADR-0017](adr-0017-reframe-onto-manager-lens.md): its
+Accepted (2026-12-17) by the owner, who approved the gauge v1 plan to the coordinating session ("Approve all"). Proposed the same day. Narrows [ADR-0017](adr-0017-reframe-onto-manager-lens.md): its
 "never slices" rule no longer holds for spend. Supersedes ADR-0017's dashboard surface
 (see ADR-0021). Owner direction, relayed by the coordinating session on 2026-12-17:
 "track granular spending per project, activity, release (shaper) and spec (jig)", and

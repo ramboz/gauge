@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0023: Use jig v3 as a plugin, retire the v2 scaffold, ship like hopper
 
 ## Status
 
-Proposed (2026-12-17). The owner chose this on 2026-12-17.
+Accepted (2026-12-17) by the owner, who approved the gauge v1 plan to the coordinating session ("Approve all"). Proposed the same day. The owner chose this on 2026-12-17.
 
 ## Context
 

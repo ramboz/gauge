@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 020-04: `gauge status` output

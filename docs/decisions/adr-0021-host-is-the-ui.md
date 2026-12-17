@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0021: The host is the UI: a CLI plus one skill per host
 
 ## Status
 
-Proposed (2026-12-17). The owner chose this on 2026-12-17. Supersedes the UI parts of
+Accepted (2026-12-17) by the owner, who approved the gauge v1 plan to the coordinating session ("Approve all"). Proposed the same day. The owner chose this on 2026-12-17. Supersedes the UI parts of
 [ADR-0001](adr-0001-runtime-zero-deps.md) (one `public/index.html`) and the dashboard
 surface of [ADR-0017](adr-0017-reframe-onto-manager-lens.md).
 

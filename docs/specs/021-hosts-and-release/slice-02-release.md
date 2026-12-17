@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 021-02: Release with release-please and per-host zips
@@ -11,8 +11,10 @@ status: draft
    - a `v` in the tag and no component;
    - hopper's changelog sections;
    - `extra-files` that bump every committed `plugin.json` version.
-2. `.github/.release-please-manifest.json` makes the first proposed release `v1.0.0`.
-   gauge's earlier `0.2.0` was never released.
+2. `.github/.release-please-manifest.json` and the config make the first proposed release
+   `v1.0.0-beta.1`, published as a GitHub pre-release, as servo v1's first release was
+   (owner decision, 2026-12-17). gauge's earlier `0.2.0` was never released. AC 3's
+   `--version` accepts that pre-release form.
 3. `python3 scripts/build_release_zip.py --host <claude|codex|copilot> --version X.Y.Z`
    writes `dist/gauge-<host>-vX.Y.Z.zip`.
    - It exits 2 for an unknown host.

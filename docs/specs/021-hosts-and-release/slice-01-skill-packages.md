@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 021-01: `gauge` skill and host packages

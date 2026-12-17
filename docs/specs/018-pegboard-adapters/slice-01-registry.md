@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 018-01: Project registry

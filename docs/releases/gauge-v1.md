@@ -2,7 +2,7 @@
 
 ## Status
 
-`candidate`
+`committed` (owner decision, 2026-12-17)
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user
@@ -24,7 +24,7 @@ decision.
 
 ## Appetite
 
-- **Time or attention this release is worth (proposed, for the owner to set):**
+- **Time or attention this release is worth (set by the owner, 2026-12-17):**
   - about two weeks of attention;
   - product code under `gauge/`: at most about 2.0K non-test lines; stop and re-shape
     at 2.6K;

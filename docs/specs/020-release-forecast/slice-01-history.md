@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 020-01: Release progress history from git

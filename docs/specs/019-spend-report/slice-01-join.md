@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 019-01: Join and attribution precedence

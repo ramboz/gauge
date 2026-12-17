@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 018-06: Host spend through jig's cost.py

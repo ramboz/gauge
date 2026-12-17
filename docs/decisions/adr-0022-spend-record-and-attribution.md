@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0022: Spend comes from jig's cost.py; gauge owns the joins and reports
 
 ## Status
 
-Proposed (2026-12-17). The owner chose to "build on top of" jig's `v3/tools/cost.py`
+Accepted (2026-12-17) by the owner, who approved the gauge v1 plan to the coordinating session ("Approve all"). Proposed the same day. The owner chose to "build on top of" jig's `v3/tools/cost.py`
 rather than take it over (2026-12-17).
 
 ## Context

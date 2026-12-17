@@ -1,12 +1,12 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0020: Python 3.9+ standard library, with pytest
 
 ## Status
 
-Proposed (2026-12-17). The owner chose this on 2026-12-17. Supersedes
+Accepted (2026-12-17) by the owner, who approved the gauge v1 plan to the coordinating session ("Approve all"). Proposed the same day. The owner chose this on 2026-12-17. Supersedes
 [ADR-0001](adr-0001-runtime-zero-deps.md); its zero-runtime-dependency rule carries over.
 
 ## Context
