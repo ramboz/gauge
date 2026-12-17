@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 018-01: Project registry
