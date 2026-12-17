@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 018-06: Host spend through jig's cost.py
