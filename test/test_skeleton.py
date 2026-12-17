@@ -12,7 +12,7 @@ from conftest import ROOT, run_gauge
 def test_module_help_names_both_commands():
     out = run_gauge("--help")
     assert out.returncode == 0, out.stderr
-    assert "spend" in out.stdout and "status" in out.stdout
+    assert "{spend,status}" in out.stdout
 
 
 def test_bin_entry_help():
@@ -21,7 +21,7 @@ def test_bin_entry_help():
     out = subprocess.run([sys.executable, str(ROOT / "bin" / "gauge"), "--help"],
                          cwd="/", env=e, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
-    assert "spend" in out.stdout and "status" in out.stdout
+    assert "{spend,status}" in out.stdout
 
 
 def test_unbuilt_commands_exit_2():
@@ -44,7 +44,7 @@ GONE = ("src", "public", "package.json", "gauge.config.example.json", "oracle.sh
 def test_node_runtime_and_v2_tools_are_gone():
     for rel in GONE:
         assert not (ROOT / rel).exists(), rel
-    assert not list((ROOT / "scripts").glob("*.mjs")) if (ROOT / "scripts").exists() else True
+    assert not list(ROOT.glob("scripts/*.mjs"))
     assert not list((ROOT / "test").glob("*.test.mjs"))
     fixtures = sorted(p.name for p in (ROOT / "test" / "fixtures").iterdir())
     assert fixtures == ["pegboard"]
@@ -86,11 +86,12 @@ def test_kept_files_are_byte_identical():
 
 def test_gitignore_drops_node_entries_and_keeps_secret_ignores():
     lines = (ROOT / ".gitignore").read_text().splitlines()
-    for gone in ("gauge.config.json", "dashboard.config.json", ".gauge/",
-                 ".servo/design-eval/node_modules/", ".servo/design-eval/shots/",
+    for gone in (".servo/design-eval/node_modules/", ".servo/design-eval/shots/",
                  ".servo/design-eval/ledger.jsonl"):
         assert gone not in lines, gone
-    for kept in (".env", ".env.*", "*.pem", "*.key", "secrets/", "credentials/"):
+    # the old private config and state may still sit in a checkout: keep them unstageable
+    for kept in ("gauge.config.json", "dashboard.config.json", ".gauge/",
+                 ".env", ".env.*", "*.pem", "*.key", "secrets/", "credentials/"):
         assert kept in lines, kept
 
 

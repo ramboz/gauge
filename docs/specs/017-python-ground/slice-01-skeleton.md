@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 017-01: Python skeleton replaces the Node runtime

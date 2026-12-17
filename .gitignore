@@ -1,3 +1,8 @@
+# Private portfolio config and state from gauge v0 (Node): never stage them
+gauge.config.json
+dashboard.config.json
+.gauge/
+
 # Local Claude Code / jig state (machine-specific, not part of the project)
 .claude/
 .jig/
