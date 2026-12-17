@@ -24,9 +24,11 @@ def test_bin_entry_help():
     assert "{spend,status}" in out.stdout
 
 
-def test_unbuilt_commands_exit_2():
+def test_unbuilt_commands_exit_2(tmp_path):
+    reg = tmp_path / "config.json"
+    reg.write_text('{"version": 1, "projects": []}')
     for cmd in ("spend", "status"):
-        out = run_gauge(cmd)
+        out = run_gauge(cmd, env={"GAUGE_CONFIG": str(reg)})
         assert out.returncode == 2, (cmd, out.stdout, out.stderr)
         assert "not built yet" in out.stderr
 

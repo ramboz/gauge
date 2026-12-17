@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from gauge import __version__
+from gauge import __version__, registry
 
 NOT_BUILT = "gauge {}: not built yet (see docs/releases/gauge-v1.md)"
 
@@ -16,6 +16,11 @@ def main(argv=None):
     commands.add_parser("spend", help="spend by project, activity, release, spec and slice")
     commands.add_parser("status", help="release progress, forecast, RAG and attention")
     args = parser.parse_args(argv)
+    try:
+        registry.load()
+    except registry.RegistryError as e:
+        print(f"gauge: {e}", file=sys.stderr)
+        return 2
     print(NOT_BUILT.format(args.command), file=sys.stderr)
     return 2
 
