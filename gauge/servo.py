@@ -18,7 +18,8 @@ def _number(value):
 
 
 def ledger_path(repo):
-    """$SERVO_LEDGER, else <git common dir>/servo/ledger.jsonl of the project, or None."""
+    """$SERVO_LEDGER, else <git common dir>/servo/ledger.jsonl of the project, else (not a
+    git repository) <project>/.servo/ledger.jsonl, as servo itself does."""
     env = os.environ.get("SERVO_LEDGER")
     if env:
         return Path(env).expanduser()
@@ -28,7 +29,7 @@ def ledger_path(repo):
     except OSError:
         return None
     if out.returncode != 0 or not out.stdout.strip():
-        return None
+        return Path(repo) / ".servo" / "ledger.jsonl"  # servo's own fallback outside git
     common = Path(out.stdout.strip())
     if not common.is_absolute():
         common = Path(repo) / common

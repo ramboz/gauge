@@ -28,3 +28,7 @@ as unpriced), 5.0 credits for Copilot and 9,000 tokens for Codex. Those are the 
 
 To regenerate, change the files by hand: there's no generator in the repo, because the
 language decision is still open.
+
+`repo/.hopper/passes.jsonl` follows the pass record hopper proposed in draft slice 001-03
+(`v`, `at`, `slice`, `host`, `outcome`, `verdict`, `reasons`, `branch`, `run_id`,
+`command`, `exit`). The owner settles that shape when approving hopper 001-03.

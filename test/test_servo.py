@@ -62,7 +62,8 @@ def test_default_ledger_is_in_the_git_common_dir_shared_by_worktrees(tmp_path, m
         assert list(servo.read(where)["runs"]) == ["a1b2c3d4e5f6"], where
 
 
-def test_gate_logs_count_turns_and_keep_the_last_decision():
+def test_gate_logs_count_turns_and_keep_the_last_decision(monkeypatch):
+    monkeypatch.setenv("SERVO_LEDGER", str(LEDGER))
     gates = servo.read(REPO)["gates"]
     assert gates == {"c-run-0001": {"turns": 2, "last_decision": "pass"}}
 
@@ -93,3 +94,10 @@ def test_reading_never_writes(tmp_path, monkeypatch):
     servo.read(tmp_path)
     after = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()}
     assert after == before
+
+
+def test_outside_git_the_ledger_is_under_the_project_servo_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv("SERVO_LEDGER", raising=False)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    write(tmp_path, "p/.servo/ledger.jsonl", LEDGER.read_text())
+    assert list(servo.read(tmp_path / "p")["runs"]) == ["a1b2c3d4e5f6"]

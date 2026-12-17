@@ -59,7 +59,7 @@ def digest(paths):
     return h.hexdigest()
 
 
-# Recorded at the spec 017 base (daa4972): these must not change in this slice.
+# Recorded at the spec 017 base (daa4972); a slice that changes one re-pins it and says why.
 KEPT = {
     "pegboard fixtures": (
         lambda: [p for p in (ROOT / "test/fixtures/pegboard").rglob("*") if p.is_file()],
@@ -73,7 +73,8 @@ KEPT = {
     ),
 }
 EXPECTED = {
-    "PEGBOARD": "08a2e2ff622ef03f290456ea6df530bf7f2e535116c2ac597881bcee9145973b",
+    # re-pinned in 018-05: hopper pass record
+    "PEGBOARD": "b58a8f330bdfbefa96bec107e60595f5ba0728d8df32e52ffdebb81fa88ed761",
     "SCHEMA": "aa65a04f032d216c887c22e9c52446803a3f1f9531926132edf39e8b372df410",
     "ADRS": "ebfc6e4d308e0eca3c814597f66eeec3a39022df017b2baa81faca610bc62c3c",
 }
