@@ -58,13 +58,13 @@ def test_done_at_ignores_the_users_diff_prefix_setting(tmp_path, monkeypatch):
     shutil.copytree(REPO / "docs", repo / "docs")
     git(repo, "init", "-q")
     git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "add", date="2026-10-01T09:00:00+00:00")
+    git(repo, "commit", "-qm", "add", date="2026-10-01T09:00:00Z")
     for k, v in {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "diff.noprefix",
                  "GIT_CONFIG_VALUE_0": "true", "GIT_CONFIG_KEY_1": "color.diff",
                  "GIT_CONFIG_VALUE_1": "always"}.items():
         monkeypatch.setenv(k, v)
     got = {x["id"]: x for x in jig.read(repo)["slices"]}
-    assert got["007-01"]["done_at"] == "2026-10-01T09:00:00+00:00"
+    assert got["007-01"]["done_at"] == "2026-10-01T09:00:00Z"
 
 
 def test_failing_jig_falls_back(tmp_path, monkeypatch):
@@ -93,14 +93,14 @@ def test_slice_records_carry_spec_release_and_done_at(tmp_path, monkeypatch):
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "start", date="2026-11-01T10:00:00+00:00")
     write(repo, s1, "---\nstatus: done\n---\n\n# 007-01\n")
-    git(repo, "commit", "-qam", "done", date="2026-11-05T10:00:00+00:00")
+    git(repo, "commit", "-qam", "done", date="2026-11-05T10:00:00Z")
     write(repo, s1, "---\nstatus: ready\n---\n\n# 007-01 reopened\n")
     git(repo, "commit", "-qam", "reopen", date="2026-11-06T10:00:00+00:00")
     write(repo, s1, "---\nstatus: done\n---\n\n# 007-01 again\n")
     git(repo, "commit", "-qam", "done again", date="2026-11-07T10:00:00+00:00")
     got = {x["id"]: x for x in jig.read(repo)["slices"]}
     assert got["007-01"]["spec"] == "007" and got["007-01"]["release"] == "checkout-v2"
-    assert got["007-01"]["done_at"] == "2026-11-05T10:00:00+00:00"
+    assert got["007-01"]["done_at"] == "2026-11-05T10:00:00Z"
     assert got["007-02"]["done_at"] is None and got["007-02"]["status"] == "ready"
 
 
@@ -118,9 +118,9 @@ def test_done_at_for_a_project_below_the_git_top_level(tmp_path, monkeypatch):
     git(tmp_path, "init", "-q", str(top))
     shutil.copytree(REPO / "docs", top / "apps" / "shop" / "docs")
     git(top, "add", "-A")
-    git(top, "commit", "-qm", "add", date="2026-10-01T09:00:00+00:00")
+    git(top, "commit", "-qm", "add", date="2026-10-01T09:00:00Z")
     got = {x["id"]: x for x in jig.read(top / "apps" / "shop")["slices"]}
-    assert got["007-01"]["done_at"] == "2026-10-01T09:00:00+00:00"
+    assert got["007-01"]["done_at"] == "2026-10-01T09:00:00Z"
 
 
 def test_jig_found_on_path(tmp_path, monkeypatch):
@@ -233,3 +233,18 @@ def test_trailers_match_real_jig_commit_shapes():
         "Claude-Session: https://example.invalid/s",
         "Jig-Review: pass tree:abc fresh covers:018-02"]
     assert jig.closing_trailers("Jig-Spec: 001-01") == []
+
+
+def test_commit_times_are_utc_z_whatever_the_zone(tmp_path, monkeypatch):
+    """B-done-at-timestamp-format: git prints %cI as +00:00 or Z by version, and keeps a
+    commit's own offset; gauge reports UTC with Z."""
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    repo = tmp_path / "r"
+    shutil.copytree(REPO / "docs", repo / "docs")
+    git(repo, "init", "-q")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "add\n\nJig-Spec: 007-01", date="2026-10-01T11:30:00+02:00")
+    got = {x["id"]: x for x in jig.read(repo)["slices"]}
+    assert got["007-01"]["done_at"] == "2026-10-01T09:30:00Z"
+    [entry] = jig.trailers(repo).values()
+    assert entry["at"] == "2026-10-01T09:30:00Z"

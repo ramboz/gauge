@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 SLUG = re.compile(r"[a-z0-9-]+")  # used with fullmatch: `$` would accept a trailing newline
@@ -29,6 +30,19 @@ def _git(repo: Path, *args: str):
     except OSError:
         return None
     return out.stdout if out.returncode == 0 else None
+
+
+def _utc(stamp: str):
+    """A git %cI time as UTC `YYYY-MM-DDTHH:MM:SSZ`; git prints `Z` or `+00:00` by version
+    and keeps the commit's own offset."""
+    stamp = (stamp or "").strip()
+    try:
+        when = datetime.fromisoformat(stamp[:-1] + "+00:00" if stamp.endswith("Z") else stamp)
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        return None
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _jig_command():
@@ -123,7 +137,7 @@ def _done_at(repo: Path) -> dict:
     found, when, path = {}, None, None
     for line in (log or "").split("\n"):
         if line.startswith("\x1e"):
-            when = line[1:].strip()
+            when = _utc(line[1:])
         elif line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
         elif path and path not in found and DONE_LINE.fullmatch(line):
@@ -198,5 +212,5 @@ def trailers(repo) -> dict:
                 r = REVIEW.match(value)
                 reviews.append({"verdict": r.group(1), "covers": _ids(r.group(2) or "")})
         if slices or bugs or reviews:
-            out[sha.strip()] = {"at": at, "slices": slices, "bugs": bugs, "reviews": reviews}
+            out[sha.strip()] = {"at": _utc(at), "slices": slices, "bugs": bugs, "reviews": reviews}
     return out
