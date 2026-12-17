@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 017-03: CI and commit-title gate
