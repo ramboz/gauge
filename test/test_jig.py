@@ -1,0 +1,141 @@
+"""Slice 018-02: the jig v3 adapter."""
+
+import json
+import shutil
+import stat
+
+from conftest import FIXTURES, git, write
+
+from gauge import jig
+
+REPO = FIXTURES / "repo"
+
+
+def fake_jig(tmp_path, payload, code=0):
+    p = tmp_path / "fakejig"
+    p.write_text("#!/bin/sh\n" + f"cat <<'EOF'\n{payload}\nEOF\nexit {code}\n")
+    p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    return str(p)
+
+
+def common(spec_list):
+    keys = ("id", "path", "status", "release")
+    return [({k: s[k] for k in keys},
+             [{k: x[k] for k in ("id", "path", "status")} for x in s["slices"]])
+            for s in spec_list]
+
+
+def test_uses_jig_status_json_v1_and_ignores_unknown_keys(tmp_path, monkeypatch):
+    data = json.loads((REPO / "jig-status.json").read_text())
+    data["specs"][0]["new_field"] = "x"
+    data["specs"][0]["slices"][0]["status"] = "ready"  # differs from the files on purpose
+    monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, json.dumps(data)))
+    got = jig.read(REPO)
+    assert got["source"] == "jig status --json"
+    assert got["specs"][0]["slices"][0]["status"] == "ready"
+    assert "new_field" not in got["specs"][0]
+    assert got["warnings"] == []
+
+
+def test_other_versions_fall_back_with_a_warning(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, '{"version": 2, "specs": []}'))
+    got = jig.read(REPO)
+    assert got["source"] == "frontmatter"
+    assert any("version 2" in w for w in got["warnings"])
+    assert len(got["specs"]) == 2
+
+
+def test_failing_jig_falls_back(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, "boom", code=3))
+    got = jig.read(REPO)
+    assert got["source"] == "frontmatter"
+    assert got["warnings"]
+
+
+def test_frontmatter_matches_jig_status_json_on_the_fixture(monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    got = jig.read(REPO)
+    want = json.loads((REPO / "jig-status.json").read_text())["specs"]
+    assert got["source"] == "frontmatter"
+    assert common(got["specs"]) == common(want)
+
+
+def test_slice_records_carry_spec_release_and_done_at(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    repo = tmp_path / "r"
+    shutil.copytree(REPO / "docs", repo / "docs")
+    git(repo, "init", "-q")
+    s1 = "docs/specs/007-cart/slice-01-items.md"
+    write(repo, s1, "---\nstatus: ready\n---\n\n# 007-01\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "start", date="2026-11-01T10:00:00+00:00")
+    write(repo, s1, "---\nstatus: done\n---\n\n# 007-01\n")
+    git(repo, "commit", "-qam", "done", date="2026-11-05T10:00:00+00:00")
+    write(repo, s1, "---\nstatus: ready\n---\n\n# 007-01 reopened\n")
+    git(repo, "commit", "-qam", "reopen", date="2026-11-06T10:00:00+00:00")
+    write(repo, s1, "---\nstatus: done\n---\n\n# 007-01 again\n")
+    git(repo, "commit", "-qam", "done again", date="2026-11-07T10:00:00+00:00")
+    got = {x["id"]: x for x in jig.read(repo)["slices"]}
+    assert got["007-01"]["spec"] == "007" and got["007-01"]["release"] == "checkout-v2"
+    assert got["007-01"]["done_at"] == "2026-11-05T10:00:00+00:00"
+    assert got["007-02"]["done_at"] is None and got["007-02"]["status"] == "ready"
+
+
+def test_done_at_is_null_outside_git(monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    got = {x["id"]: x for x in jig.read(REPO)["slices"]}
+    assert got["007-01"]["done_at"] is None
+
+
+def test_trailers_map_commits_to_slices_and_reviews(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    write(repo, "a.txt", "1")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "feat: a\n\nJig-Spec: 007-01, 007-02\nJig-Review: pass "
+        "tree:abc reviewer covers:007-01,007-02")
+    write(repo, "a.txt", "2")
+    git(repo, "commit", "-qam", "fix: b\n\nJig-Bug: 003")
+    write(repo, "a.txt", "3")
+    git(repo, "commit", "-qam", "chore: nothing")
+    t = jig.trailers(repo)
+    assert len(t) == 2
+    first = next(v for v in t.values() if v["slices"])
+    assert first["slices"] == ["007-01", "007-02"]
+    assert first["reviews"] == [{"verdict": "pass", "covers": ["007-01", "007-02"]}]
+    bug = next(v for v in t.values() if not v["slices"])
+    assert bug["bugs"] == ["003"]
+    assert jig.trailers(tmp_path / "nogit") == {}
+
+
+def test_unsafe_release_slug_is_never_joined(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    write(tmp_path, "docs/specs/009-x/spec.md", "---\nstatus: draft\nrelease: ../../etc\n---\n")
+    write(tmp_path, "docs/specs/009-x/slice-01-a.md", "---\nstatus: draft\n---\n")
+    got = jig.read(tmp_path)
+    assert got["specs"][0]["release"] is None
+    assert got["slices"][0]["release"] is None
+    assert any("009" in w and "release" in w for w in got["warnings"])
+
+
+def test_unsafe_slug_from_jig_status_too(tmp_path, monkeypatch):
+    payload = {"version": 1, "specs": [{"id": "009-x", "path": "docs/specs/009-x/spec.md",
+               "status": "draft", "release": "a/b", "slices": []}]}
+    (tmp_path / "docs/specs").mkdir(parents=True)
+    monkeypatch.setenv("GAUGE_JIG", fake_jig(tmp_path, json.dumps(payload)))
+    got = jig.read(tmp_path)
+    assert got["specs"][0]["release"] is None and got["warnings"]
+
+
+def test_no_specs_folder_is_empty_and_changes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    git(tmp_path, "init", "-q")
+    write(tmp_path, "README.md", "x")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "init")
+    before = git(tmp_path, "status", "--porcelain")
+    got = jig.read(tmp_path)
+    assert got["specs"] == [] and got["slices"] == [] and got["warnings"] == []
+    assert git(tmp_path, "status", "--porcelain") == before

@@ -102,3 +102,22 @@ def test_registry_is_never_written(tmp_path, monkeypatch):
     load()
     run_gauge("status", env={"GAUGE_CONFIG": str(p)})
     assert p.read_bytes() == before
+
+
+def test_gauge_config_wins_over_the_home_file(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / ".config/gauge").mkdir(parents=True)
+    write(home / ".config/gauge", {"version": 1, "projects": [{"id": "h/h", "path": "/h"}]})
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("GAUGE_CONFIG", str(write(tmp_path, GOOD)))
+    assert load()[0]["id"] == "acme/shop"
+
+
+def test_non_object_entry_and_relative_path_are_named(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAUGE_CONFIG", str(write(tmp_path, {"version": 1, "projects": ["x"]})))
+    with pytest.raises(RegistryError, match=r"entry 1"):
+        load()
+    monkeypatch.setenv("GAUGE_CONFIG", str(write(tmp_path, {"version": 1, "projects": [
+        {"id": "a/b", "path": "code/b"}]})))
+    with pytest.raises(RegistryError, match=r"a/b.*absolute"):
+        load()

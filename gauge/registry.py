@@ -56,14 +56,19 @@ def load() -> list:
     if not isinstance(entries, list):
         raise RegistryError(f"registry: {path}: expected a \"projects\" list")
     out, ids, paths = [], set(), set()
-    for e in entries:
-        pid = e.get("id") if isinstance(e, dict) else None
+    for n, e in enumerate(entries, 1):
+        if not isinstance(e, dict):
+            raise RegistryError(f"registry: project entry {n} is not an object")
+        pid = e.get("id")
         if not isinstance(pid, str) or not PROJECT_ID.match(pid):
             raise RegistryError(f"registry: project id {pid!r} is not owner/name")
         raw = e.get("path")
         if not isinstance(raw, str) or not raw.strip():
             raise RegistryError(f"registry: project {pid}: missing path")
         folder = os.path.normpath(os.path.expanduser(raw))
+        if not os.path.isabs(folder):
+            raise RegistryError(f"registry: project {pid}: path {raw!r} must be absolute "
+                                "or start with ~")
         if pid in ids:
             raise RegistryError(f"registry: duplicate project id {pid}")
         if folder in paths:
