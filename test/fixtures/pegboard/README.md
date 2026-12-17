@@ -32,3 +32,7 @@ language decision is still open.
 `repo/.hopper/passes.jsonl` follows the pass record hopper proposed in draft slice 001-03
 (`v`, `at`, `slice`, `host`, `outcome`, `verdict`, `reasons`, `branch`, `run_id`,
 `command`, `exit`). The owner settles that shape when approving hopper 001-03.
+
+`cost-records.jsonl` is what jig's `cost.py --records` printed for these host logs at the
+commit pinned in `gauge/cost.py` (8 spend records and 1 unpriced line). The 018-06 tests
+use it as the output of a stand-in `cost.py`.

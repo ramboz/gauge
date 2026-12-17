@@ -24,12 +24,15 @@ def test_run_id_falls_back_to_the_launch_command_and_missing_fields_read_null(tm
         {"slice": "001-01", "outcome": "launched",
          "command": "env PEGBOARD_UNATTENDED=1 PEGBOARD_RUN_ID=abc123 claude -p 'x'"},
         {"slice": "001-02", "run_id": "kept", "command": "env PEGBOARD_RUN_ID=other x"},
-        {"at": "2026-12-17T00:00:00Z"},
+        {"at": "2026-12-17T00:00:00Z", "outcome": ["odd"]},
+        {"command": "sh -c \"PEGBOARD_RUN_ID='q1' claude -p x\""},
     ]
     write(tmp_path, ".hopper/passes.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
     got = hopper.read(tmp_path, remote=False)["passes"]
-    assert [p["run_id"] for p in got] == ["abc123", "kept", None]
-    assert got[2]["slice"] is None and got[2]["outcome"] is None and got[2]["exit"] is None
+    assert [p["run_id"] for p in got] == ["abc123", "kept", None, "q1"]
+    summary = hopper.read(tmp_path, remote=False)["summary"]
+    assert summary["outcomes"] == {"launched": 1, "unknown": 3}
+    assert got[2]["slice"] is None and got[2]["exit"] is None
     assert set(got[0]) == set(hopper.FIELDS)
 
 
@@ -42,7 +45,8 @@ def test_claim_branches_from_origin(tmp_path):
     git(work, "add", "-A")
     git(work, "commit", "-qm", "init")
     git(work, "remote", "add", "origin", str(origin))
-    for ref in ("hopper/007-02", "hopper/012-01", "feature/x", "hopper/not-a-slice"):
+    for ref in ("hopper/007-02", "hopper/012-01", "feature/x", "hopper/not-a-slice",
+                "hopper/007-02-retry", "hopper/007-021"):
         git(work, "push", "-q", "origin", f"HEAD:refs/heads/{ref}")
     got = hopper.read(work)
     assert got["claims"] == [{"slice": "007-02", "branch": "hopper/007-02"},

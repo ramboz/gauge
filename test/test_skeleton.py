@@ -73,8 +73,8 @@ KEPT = {
     ),
 }
 EXPECTED = {
-    # re-pinned in 018-05: hopper pass record
-    "PEGBOARD": "b58a8f330bdfbefa96bec107e60595f5ba0728d8df32e52ffdebb81fa88ed761",
+    # re-pinned in 018-05 (hopper pass record) and 018-06 (cost.py records)
+    "PEGBOARD": "f4edab0fd4eae3efbca856a5c45546b6ff640ae423bc628120b32b355202a7b3",
     "SCHEMA": "aa65a04f032d216c887c22e9c52446803a3f1f9531926132edf39e8b372df410",
     "ADRS": "ebfc6e4d308e0eca3c814597f66eeec3a39022df017b2baa81faca610bc62c3c",
 }

@@ -16,8 +16,8 @@ from pathlib import Path
 
 FIELDS = ("at", "slice", "host", "outcome", "verdict", "reasons", "branch", "run_id",
           "command", "exit")
-RUN_ID = re.compile(r"(?:^|\s)PEGBOARD_RUN_ID=([^\s'\"]+)")
-CLAIM = re.compile(r"refs/heads/(hopper/(\d{3}-\d{2}))")
+RUN_ID = re.compile(r"(?:^|[\s'\"])PEGBOARD_RUN_ID=['\"]?([^\s'\"]+)")
+CLAIM = re.compile(r"refs/heads/(hopper/(\d{3}-\d{2}))$")
 
 
 def _passes(repo: Path, warnings: list) -> list:
@@ -69,7 +69,8 @@ def read(repo, remote: bool = True) -> dict:
     warnings: list = []
     passes = _passes(repo, warnings)
     found = claims(repo, warnings) if remote else []
-    outcomes = Counter(p["outcome"] or "unknown" for p in passes)
+    outcomes = Counter(p["outcome"] if isinstance(p["outcome"], str) and p["outcome"]
+                       else "unknown" for p in passes)
     return {"passes": passes, "claims": found,
             "summary": {"passes": len(passes), "outcomes": dict(sorted(outcomes.items()))},
             "warnings": warnings}
