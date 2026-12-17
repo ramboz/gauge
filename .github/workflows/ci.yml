@@ -1,0 +1,39 @@
+name: CI
+
+# Slice 017-03, copied from hopper main (6df464c): tests on the 3.9 floor and 3.12 and a
+# pinned ruff. Manifest validation and the host-package drift guard join in slice
+# 021-01. Pushes to v1-poc also run it while v1 is built there. `on:` is quoted to dodge
+# YAML 1.1's truthy `on`.
+
+"on":
+  pull_request:
+  push:
+    branches: [main, v1-poc]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Pinned like servo and hopper: the latest image dropped the prebuilt Python 3.9.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test runner
+        run: python3 -m pip install --upgrade pip pytest
+
+      - name: Run test suite
+        run: python3 -m pytest -q
+
+      - name: Code-health floor
+        run: pipx run --spec ruff==0.15.17 ruff check .
