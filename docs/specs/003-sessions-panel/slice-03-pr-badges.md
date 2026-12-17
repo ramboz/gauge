@@ -1,8 +1,10 @@
 ---
-status: ABANDONED
+status: draft
 dependencies: [003-01]
 last_verified:
 ---
+
+> jig v3 adoption (slice 017-02): v2 status: `ABANDONED`. jig v3 has no such status, so it reads `draft`.
 
 ## Slice 003-03 — pr-badges
 
@@ -42,3 +44,7 @@ shouldn't pay yet:
 ### Deviation log
 
 _(n/a while DEFERRED)_
+
+## Acceptance Criteria
+
+1. None were written under jig v2. This heading was added at jig v3 adoption (slice 017-02) so `jig lint` passes; the slice text above is unchanged.

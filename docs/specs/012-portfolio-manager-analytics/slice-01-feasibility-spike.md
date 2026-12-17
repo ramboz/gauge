@@ -74,3 +74,7 @@ Both gating decisions are now made:
 - [x] Outcome set to `spec 012 downstream slices unblocked` (2026-08-10) — owner
       picked the redesign direction (011 standalone, 012 layered in) and the
       test-deadline project (Gauge).
+
+## Acceptance Criteria
+
+1. None were written under jig v2. This heading was added at jig v3 adoption (slice 017-02) so `jig lint` passes; the slice text above is unchanged.

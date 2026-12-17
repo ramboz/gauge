@@ -37,3 +37,16 @@ built on it until that ground exists.
 - [017-01: Python skeleton replaces the Node runtime](slice-01-skeleton.md)
 - [017-02: jig v3 as a plugin; v2 scaffold retired](slice-02-jig-v3.md)
 - [017-03: CI and commit-title gate](slice-03-ci.md)
+
+## Deviation log
+
+- **017-02 AC 4:** two slices had no numbered acceptance criteria, so `jig lint` failed
+  with `LINT_NO_ACS`:
+  - `003-03`, which is also a mapped file;
+  - `012-01`, which was already `done`.
+  Each got one placeholder item at the end, as jig's `adopt` skill prescribes. The note
+  says the AC was added at adoption, and the earlier text is unchanged. Without it, AC 4's
+  "`jig lint` exits 0" can't hold.
+- **017-02 AC 3:** `.servo/install.json` and `.servo/refinement-todo.md` are servo v0
+  scaffold, not jig v2. They are left in place: the AC doesn't name them, and servo v1
+  owns its own setup.

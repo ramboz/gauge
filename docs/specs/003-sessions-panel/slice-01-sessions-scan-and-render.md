@@ -1,8 +1,10 @@
 ---
-status: ABANDONED
+status: draft
 dependencies: [002-01]
 last_verified:
 ---
+
+> jig v3 adoption (slice 017-02): v2 status: `ABANDONED`. jig v3 has no such status, so it reads `draft`.
 
 ## Slice 003-01 — sessions-scan-and-render
 
