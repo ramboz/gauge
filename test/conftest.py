@@ -36,3 +36,32 @@ def write(root, rel, text):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text)
     return p
+
+
+def fixture_setup(tmp_path, monkeypatch, records=None):
+    """Registry, servo ledger and a stand-in cost.py for the pegboard fixture scenario.
+
+    The fixture's host logs ran in /w/shop; here that folder is the fixture repo, so the
+    stand-in cost.py rewrites `cwd` to it."""
+    import json as _json
+
+    repo = FIXTURES / "repo"
+    lines = (FIXTURES / "cost-records.jsonl").read_text().split("\n") if records is None \
+        else [_json.dumps(r) for r in records]
+    out = []
+    for line in lines:
+        if line.strip():
+            rec = _json.loads(line)
+            if rec.get("cwd") == "/w/shop":
+                rec["cwd"] = str(repo)
+            out.append(_json.dumps(rec))
+    data = write(tmp_path, "records.jsonl", "\n".join(out) + "\n")
+    script = write(tmp_path, "cost.py", "import sys\n"
+                   f"sys.stdout.write(open({str(data)!r}).read())\n")
+    reg = write(tmp_path, "config.json", _json.dumps(
+        {"version": 1, "projects": [{"id": "acme/shop", "path": str(repo)}]}))
+    monkeypatch.setenv("GAUGE_COST_PY", str(script))
+    monkeypatch.setenv("GAUGE_CONFIG", str(reg))
+    monkeypatch.setenv("SERVO_LEDGER", str(FIXTURES / "git-common/servo/ledger.jsonl"))
+    monkeypatch.setenv("GAUGE_JIG", "/nonexistent/jig")
+    return repo
