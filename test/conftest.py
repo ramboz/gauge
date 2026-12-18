@@ -3,8 +3,36 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "test" / "fixtures" / "pegboard"
+# Real tools only when the run configures them (the opt-in real-tool tests).
+CONFIGURED_COST_PY = os.environ.get("GAUGE_COST_PY")
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path_factory, monkeypatch):
+    """Bug 004: no test reads the developer's real host logs, writes to their home or
+    cache, or reaches the network, even through a `gauge` subprocess."""
+    base = tmp_path_factory.mktemp("gauge-isolated")
+    for var in ("CLAUDE_CONFIG_DIR", "COPILOT_HOME", "CODEX_HOME", "XDG_CACHE_HOME", "HOME"):
+        folder = base / var.lower()
+        folder.mkdir()
+        monkeypatch.setenv(var, str(folder))
+    stub = base / "stub-cost.py"
+    stub.write_text("")  # prints no records
+    monkeypatch.setenv("GAUGE_COST_PY", CONFIGURED_COST_PY or str(stub))
+    for var in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
+        monkeypatch.setenv(var, "http://127.0.0.1:9")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+
+    def blocked(*args, **kwargs):
+        raise OSError("network fetches are blocked in tests")
+
+    from gauge import cost
+    monkeypatch.setattr(cost.urllib.request, "urlopen", blocked)
 
 
 def run_gauge(*args, env=None, cwd=None):

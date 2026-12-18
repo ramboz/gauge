@@ -89,7 +89,7 @@ def test_rag_table():
 
 def test_pace_uses_the_last_14_days_when_the_series_covers_them():
     old = s((1, 0, 10), (2, 8, 10), (20, 8, 10), (28, 9, 10))
-    # progress 0.8 on the 14th, 0.9 now (28th): 0.1 / 14 days; 1 left -> 14 days -> Jan 11
+    # 8 done on the 14th, 9 now (28th): 1 slice / 14 days; 1 left -> 14 days -> Jan 11
     assert forecast(old, "2027-01-11", None, date(2026, 12, 28))["forecast"] == "on_track"
     assert forecast(old, "2027-01-09", None, date(2026, 12, 28))["forecast"] == "at_risk"
 
