@@ -24,7 +24,8 @@ def _weaker(source, than: str) -> bool:
 
 
 def _sources(projects: list, warnings: list):
-    """Per project: spec -> release; and across projects: session -> (run_id, slice)."""
+    """Per project: spec -> release; and across projects: session -> (run_id, slice,
+    launched by hopper)."""
     releases, runs = {}, {}
     for p in projects:
         j = jig.read(p["path"])
@@ -35,13 +36,15 @@ def _sources(projects: list, warnings: list):
         warnings.extend(sv["warnings"])
         hp = hopper.read(p["path"], remote=False)
         warnings.extend(hp["warnings"])
-        by_run = {x["run_id"]: x["slice"] for x in hp["passes"] if x.get("run_id")}
+        launched = {x["run_id"]: x["slice"] for x in hp["passes"]
+                    if x.get("run_id") and x.get("outcome") == "launched"}
         for rid, run in sv["runs"].items():
             goal = run.get("goal")
-            target = goal if isinstance(goal, str) and SLICE.fullmatch(goal) else by_run.get(rid)
+            target = goal if isinstance(goal, str) and SLICE.fullmatch(goal) \
+                else launched.get(rid)
+            target = target if isinstance(target, str) and SLICE.fullmatch(target) else None
             for sid in run["session_ids"]:
-                runs[sid] = (rid, target if isinstance(target, str) and SLICE.fullmatch(target)
-                             else None)
+                runs[sid] = (rid, target, rid in launched)
     return releases, runs
 
 
@@ -56,9 +59,9 @@ def join(rec: dict, projects: list, releases: dict, runs: dict) -> dict:
         r["run_id"] = run[0]
         if run[1] and _weaker(r.get("item_source"), "run"):
             r["slice"], r["item_source"] = run[1], "run"
-        if r.get("activity_source") in ("guess", "none"):
+        if run[2] and r.get("activity_source") in ("guess", "none"):
             r["activity"], r["activity_source"] = "implement", "run"
-    elif claim and _weaker(r.get("item_source"), "branch"):
+    if not (run and run[1]) and claim and _weaker(r.get("item_source"), "branch"):
         r["slice"], r["item_source"] = claim.group(1), "branch"
     if r.get("slice"):
         r["spec"] = r["slice"][:3]
