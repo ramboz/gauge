@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from gauge.forecast import RAG, forecast
+from gauge.forecast import RAG, forecast, scope_change
 
 
 def s(*points):
@@ -17,6 +17,9 @@ def s(*points):
 HALF = s((1, 0, 10), (11, 5, 10))
 FLAT = s((1, 2, 10), (2, 2, 10))
 DONE = s((1, 5, 10), (11, 10, 10))
+# 6 more slices done in 10.6 days (0.57/day); 8 left -> 14.1 -> 15 days -> Dec 26
+GROW = s((1, 2, 4), (6, 5, 10), (11, 8, 16))
+REOPEN = s((1, 3, 4), (11, 2, 4))
 TODAY = date(2026, 12, 11)
 
 CASES = [
@@ -56,6 +59,14 @@ CASES = [
     # tier 3: neutral pace
     ("advancing", HALF, None, None, TODAY, None, "advancing", None),
     ("stalled", FLAT, None, None, date(2026, 12, 3), None, "stalled", None),
+    # 020-05: pace counts slices finished, so growing scope doesn't read slower.
+    # GROW goes 2/4 -> 5/10 -> 8/16: the ratio never moves, done rises by 6.
+    ("growing scope advances", GROW, None, None, TODAY, None, "advancing", None),
+    ("growing scope on track", GROW, "2026-12-31", None, TODAY, None, "on_track", "pace"),
+    ("growing scope, too slow", GROW, "2026-12-20", None, TODAY, None, "at_risk", "pace"),
+    ("reopened, nothing new done", REOPEN, None, None, TODAY, None, "stalled", None),
+    ("reopened against a deadline", REOPEN, "2027-01-31", None, TODAY, None, "at_risk",
+     "no-pace"),
     # unknown targets
     ("deadline unknown", HALF, "unknown", None, TODAY, None, "unknown", "target-unknown"),
     ("window unknown", HALF, None, "unknown", TODAY, None, "unknown", "target-unknown"),
@@ -91,3 +102,12 @@ def test_no_computable_pace_never_reads_red_or_neutral():
     assert (got["forecast"], got["reason"]) == ("unknown", "target-unknown")
     got = forecast(later, "2027-01-31", None, date(2026, 12, 11))
     assert (got["forecast"], got["reason"]) == ("unknown", "insufficient-history")
+
+
+def test_scope_change_over_the_last_14_days():
+    grow = s((1, 2, 4), (6, 5, 10), (11, 8, 16))
+    assert scope_change(grow, TODAY) == 12          # no point before Nov 27: from the first
+    old = s((1, 0, 5), (2, 8, 10), (20, 8, 12), (28, 9, 19))
+    assert scope_change(old, date(2026, 12, 28)) == 9  # 10 on Dec 14 -> 19
+    assert scope_change(s((1, 2, 4), (11, 2, 3)), TODAY) == -1
+    assert scope_change([], TODAY) is None

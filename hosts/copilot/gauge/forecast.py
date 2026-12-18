@@ -25,28 +25,46 @@ def _progress(point: dict):
 
 
 def _at(series: list, moment: datetime):
-    """Progress in effect at `moment` (the last point at or before it), or None."""
-    value = None
+    """The point in effect at `moment` (the last one at or before it), or None."""
+    found = None
     for p in series:
         if _when(p["at"]) <= moment:
-            value = _progress(p)
-    return value
+            found = p
+    return found
+
+
+def _window(today: date):
+    end = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
+    return end - timedelta(days=PACE_DAYS), end
 
 
 def _pace(series: list, today: date):
-    """Progress per day over the last PACE_DAYS, else over the whole series."""
-    end = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
-    start = end - timedelta(days=PACE_DAYS)
+    """Slices finished per day (020-05: changes in total don't count) over the last
+    PACE_DAYS, else over the whole series from its first point with slices."""
+    start, end = _window(today)
     now, then = _at(series, end), _at(series, start)
-    if then is not None and now is not None:
-        return (now - then) / PACE_DAYS
+    if now is None:
+        return None
+    if then is not None and then["total"]:
+        return (now["done"] - then["done"]) / PACE_DAYS
     first = next((p for p in series if p["total"]), None)  # skip leading 0/0 points
-    if first is None or now is None:
+    if first is None:
         return None
     days = (end - _when(first["at"])).total_seconds() / 86400
     if days <= 0:
         return None
-    return (now - _progress(first)) / days
+    return (now["done"] - first["done"]) / days
+
+
+def scope_change(series: list, today: date):
+    """Change in a release's slice count over the last PACE_DAYS (from the first point
+    when the series starts inside the window), or None with no history."""
+    start, end = _window(today)
+    now = _at(series, end)
+    if now is None:
+        return None
+    then = _at(series, start) or series[0]
+    return now["total"] - then["total"]
 
 
 def _result(tier: str, reason=None) -> dict:
@@ -80,7 +98,8 @@ def forecast(series: list, deadline, appetite_window, today: date, status=None) 
             return _result("unknown", "insufficient-history")
         if pace <= 0:
             return _result("at_risk", "no-pace")
-        finish = today + timedelta(days=math.ceil((1 - progress) / pace))  # conservative
+        remaining = series[-1]["total"] - series[-1]["done"]
+        finish = today + timedelta(days=math.ceil(remaining / pace))  # conservative
         return _result("on_track" if finish <= deadline else "at_risk", "pace")
     if isinstance(window, date):
         if today <= window:

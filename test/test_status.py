@@ -35,7 +35,10 @@ def test_releases_with_progress_forecast_rag_and_spend(scenario, capsys):
     rel = {r["slug"]: r for r in p["releases"]}
     v2 = rel["checkout-v2"]
     assert (v2["title"], v2["status"], v2["plan"]) == ("Checkout v2", "committed", True)
-    assert v2["progress"] == {"done": 1, "total": 2, "pct": 50}
+    assert {k: v2["progress"][k] for k in ("done", "total", "pct")} == {
+        "done": 1, "total": 2, "pct": 50}
+    assert v2["progress"]["scope_change"] in (0, None)  # one commit of fixture history
+    assert rel["no-such-plan"]["progress"]["scope_change"] is None
     assert (v2["forecast"], v2["reason"], v2["rag"]) == ("unknown", "insufficient-history",
                                                          "gray")
     assert v2["spend"] == {"claude": {"unit": "usd", "amount": 1.5},
@@ -154,3 +157,17 @@ def test_an_unknown_project_is_warned_about(scenario, capsys):
     got = report(capsys, "--project", "nobody/here")
     assert got["projects"] == [] and got["warnings"] == [
         "status: project nobody/here is not in the registry"]
+
+
+def test_scope_change_is_shown_next_to_progress(monkeypatch):
+    rep = {"projects": [{"id": "a/b", "spend": {}, "not_yet_priced": {}, "releases": [
+        {"slug": "r", "title": "R", "status": "committed", "plan": True,
+         "progress": {"done": 37, "total": 45, "pct": 82, "scope_change": 9},
+         "forecast": "advancing", "reason": None, "rag": "gray", "spend": {}},
+        {"slug": "q", "title": "Q", "status": "committed", "plan": True,
+         "progress": {"done": 1, "total": 2, "pct": 50, "scope_change": 0},
+         "forecast": "advancing", "reason": None, "rag": "gray", "spend": {}}]}],
+           "attention": [], "warnings": []}
+    out = status.markdown(rep)
+    assert "| 37/45 (82%), scope +9 |" in out
+    assert "| 1/2 (50%) |" in out

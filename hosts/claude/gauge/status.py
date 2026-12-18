@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 from gauge import attention, cost, history, hopper, jig, registry, servo, shaper, spend
-from gauge.forecast import RAG, forecast
+from gauge.forecast import RAG, forecast, scope_change
 from gauge.rollup import HOSTS, amount
 
 OPEN = ("candidate", "committed", "shipping", "unknown")
@@ -72,12 +72,13 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
             status = plan["status"] if plan else "unknown"
             slices = [s for s in j["slices"] if s["release"] == slug]
             done = sum(1 for s in slices if s["status"] == "done")
-            fc = forecast(hist["series"].get(slug, []), p["deadline"], p["appetiteWindow"],
-                          today, status=status)
+            series = hist["series"].get(slug, [])
+            fc = forecast(series, p["deadline"], p["appetiteWindow"], today, status=status)
             rel = {"slug": slug, "title": plan["title"] if plan else None, "status": status,
                    "plan": bool(plan),
                    "progress": {"done": done, "total": len(slices),
-                                "pct": round(100 * done / len(slices)) if slices else None},
+                                "pct": round(100 * done / len(slices)) if slices else None,
+                                "scope_change": scope_change(series, today)},
                    **fc,
                    "spend": None if spend_rel is None
                    else spend_rel.get(p["id"], {}).get(slug, {})}
@@ -121,6 +122,8 @@ def markdown(report: dict) -> str:
             for r in p["releases"]:
                 pr = r["progress"]
                 pct = f" ({pr['pct']}%)" if pr["pct"] is not None else ""
+                if pr.get("scope_change"):
+                    pct += f", scope {pr['scope_change']:+d}"
                 fc = r["forecast"] + (f" ({r['reason']})" if r["reason"] else "")
                 title = (r["title"] or "(no plan file)").replace("|", "\\|")
                 out.append(f"| {r['slug']} | {title} | {r['status']} | "
