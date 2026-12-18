@@ -24,6 +24,8 @@ def run_spend(args) -> int:
         print(e, file=sys.stderr)
         return 2
     got = spend.collect(since=args.since, host=args.host)
+    if args.project and args.project not in {p["id"] for p in registry.load()}:
+        got["warnings"].append(f"spend: project {args.project} is not in the registry")
     records = got["records"]
     if args.project:
         records = [r for r in records if r.get("project") == args.project]

@@ -83,5 +83,6 @@ source is read into plain records with known keys.
   exit 2 happens in the `gauge spend` command (019-02 AC 7), which didn't exist yet.
 - **018-06 AC 6:** jig's `cost.py --records` now maps its own task words to the schema's
   activities. gauge maps only records whose activity is missing or outside the schema.
-  The raw word is kept in `task` and `source_task`, not added to `tags`, where it would
-  collide with a real `jig tag task=`.
+  The raw word is kept in `task` and `source_task`. Only on that fallback path, for a
+  word gauge doesn't know, is it also copied to `tags.task`, and never over a real
+  `jig tag task=`.

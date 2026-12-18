@@ -38,7 +38,9 @@ registry (~/.config/gauge/config.json or $GAUGE_CONFIG) ──────┘   
 | history, forecast and attention | Release progress from git; forecast tiers and RAG; attention queue | 020 |
 
 Every adapter is a plain function from files or a command to dicts. There is no plugin
-system and no cache unless a measured run turns out too slow.
+system, and no cache of results unless a measured run turns out too slow. The only
+thing cached is jig's pinned `cost.py`, in the user cache folder, checked against its
+SHA-256.
 
 ## Join keys
 

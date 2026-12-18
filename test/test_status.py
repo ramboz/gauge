@@ -171,3 +171,17 @@ def test_scope_change_is_shown_next_to_progress(monkeypatch):
     out = status.markdown(rep)
     assert "| 37/45 (82%), scope +9 |" in out
     assert "| 1/2 (50%) |" in out
+
+
+def test_a_capped_run_reaches_attention_through_its_launched_pass(tmp_path, monkeypatch,
+                                                                  capsys):
+    fixture_setup(tmp_path, monkeypatch)
+    ledger = write(tmp_path, "ledger.jsonl", "".join(json.dumps(e) + "\n" for e in [
+        {"kind": "launch", "run_id": "a1b2c3d4e5f6", "goal": "not-a-slice", "host": "claude",
+         "unit": "usd", "reserved": 2},
+        {"kind": "observe", "run_id": "a1b2c3d4e5f6", "session_id": "x", "decision": "cap"}]))
+    monkeypatch.setenv("SERVO_LEDGER", str(ledger))
+    got = report(capsys)
+    v2 = next(a for a in got["attention"] if a["release"] == "checkout-v2")
+    assert v2["tier"] == 2 and v2["reasons"][0] == {
+        "source": "servo", "reason": "run on 007-02 ended in cap"}

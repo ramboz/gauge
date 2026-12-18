@@ -13,8 +13,8 @@ a `gauge` skill on each host (Claude Code, Codex, GitHub Copilot CLI) shows the 
 the chat. gauge never writes to the projects it reads, and it never turns an unknown
 value into zero.
 
-> Status: v1 is built on branch `v1-poc`. The first release, `v1.0.0-beta.1` (a GitHub
-> pre-release), comes from release-please once v1 merges to `main`.
+> Status: v1. The first release is `v1.0.0-beta.1`, a GitHub pre-release made by
+> release-please.
 
 ```sh
 python3 -m gauge --help        # or bin/gauge --help
@@ -108,7 +108,8 @@ warning.
                "not_yet_priced": {"claude": 1},
                "releases": [{"slug": "checkout-v2", "title": "Checkout v2",
                              "status": "committed", "plan": true,
-                             "progress": {"done": 1, "total": 2, "pct": 50},
+                             "progress": {"done": 1, "total": 2, "pct": 50,
+                                          "scope_change": 0},
                              "forecast": "unknown", "reason": "insufficient-history",
                              "rag": "gray",
                              "spend": {"claude": {"unit": "usd", "amount": 1.5}}}]}],
@@ -117,7 +118,9 @@ warning.
  "warnings": []}
 ```
 
-A project without plans also carries `"forecast": {"forecast": "unknown", "reason":
+`progress.scope_change` is the change in the release's slice count over the last 14
+days (`null` with no history). Markdown shows it next to progress when it isn't zero, as
+`, scope +9`. A project without plans also carries `"forecast": {"forecast": "unknown", "reason":
 "no-release-plan", "rag": "gray"}`. Spend and `not_yet_priced` are `null` when spend
 can't be read.
 

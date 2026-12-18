@@ -61,6 +61,12 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
                                            tzinfo=timezone.utc))
         sv, hp = servo.read(path), hopper.read(path, remote=False)
         reviews = _newest_reviews(jig.trailers(path))
+        # tie a run to its slice as the spend join does: its goal, else the launched pass
+        launched = {x["run_id"]: x["slice"] for x in hp["passes"]
+                    if x.get("run_id") and x.get("outcome") == "launched"}
+        runs = [dict(r, goal=r["goal"] if spend.SLICE.fullmatch(str(r.get("goal") or ""))
+                     else launched.get(r["run_id"], r.get("goal")))
+                for r in sv["runs"].values()]
         dangling = shaper.dangling(j["specs"], sh["releases"])
         warnings += [f"{p['id']}: {w}" for w in j["warnings"] + sh["warnings"]
                      + hist["warnings"] + sv["warnings"] + hp["warnings"] + dangling]
@@ -86,7 +92,7 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
             if status in OPEN:
                 queue_in.append({"project": p["id"], "release": slug, "forecast": fc,
                                  "slices": [s["id"] for s in slices],
-                                 "runs": list(sv["runs"].values()), "reviews": reviews,
+                                 "runs": runs, "reviews": reviews,
                                  "dangling": not plan, "passes": hp["passes"]})
         entry = {"id": p["id"], "releases": releases,
                  "specs": len(j["specs"]), "slices": len(j["slices"]),

@@ -50,9 +50,10 @@ The owner wants a one-line spend readout in Claude Code's statusline, later
 
 ### Dedicated `no-measurable-scope` forecast reason
 
-A release whose slices are all dropped has a zero denominator. Spec 020 reads it as
-`unknown (no-slices)`. Whether the attention queue needs a separate reason and tier is
-open; this is carried over from ADR-0012's gap.
+jig v3 has no `dropped` status: every slice counts in a release's total, so a zero
+denominator means a release with no slices, which reads `unknown (no-slices)`. Whether a
+release whose slices are all abandoned in prose needs its own reason and attention tier
+is open; this is carried over from ADR-0012's gap.
 
 **Trigger:** when the case shows up on a real release.
 

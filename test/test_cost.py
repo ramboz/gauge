@@ -179,3 +179,12 @@ def test_real_cost_py_on_the_fixture_logs(monkeypatch):
                                       ("codex", "tokens"): 9000.0}
     assert got["not_yet_priced"] == {"claude": ["c-live-0003"]}
     assert sys.executable
+
+
+def test_a_line_without_a_version_is_dropped_not_fatal(tmp_path, monkeypatch):
+    good = RECORDS.read_text().split("\n")[0]
+    script, _ = fake_cost_py(tmp_path, good + "\n" + '{"kind": "spend"}\n')
+    monkeypatch.setenv("GAUGE_COST_PY", str(script))
+    got = cost.run()
+    assert len(got["records"]) == 1
+    assert got["warnings"] == ["spend: dropped 1 record(s) that are not spend-record v1"]

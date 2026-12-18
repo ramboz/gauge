@@ -156,6 +156,9 @@ def run(since=None, host=None, timeout=600) -> dict:
         if not isinstance(rec, dict):
             bad += 1
             continue
+        if "v" not in rec:  # not a record at all: dropped and counted, like any invalid one
+            bad += 1
+            continue
         if rec.get("v") != 1:
             raise CostError(f"spend: {script} printed record version {rec.get('v')!r}; "
                             f"gauge reads version 1 (pin {PIN['commit'][:12]})")

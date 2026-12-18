@@ -90,6 +90,7 @@ def test_cost_failure_exits_2(tmp_path, monkeypatch, capsys):
 def test_project_filter_covers_not_yet_priced(scenario, capsys):
     report = json.loads(run(capsys, "--project", "other/repo", "--json")[1])
     assert all(report["hosts"][h]["total"] is None for h in rollup.HOSTS)
+    assert "spend: project other/repo is not in the registry" in report["warnings"]
     assert all(report["hosts"][h]["not_yet_priced"] == 0 for h in rollup.HOSTS)
     report = json.loads(run(capsys, "--project", "acme/shop", "--json")[1])
     assert report["hosts"]["claude"]["not_yet_priced"] == 1

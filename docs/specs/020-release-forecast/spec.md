@@ -73,3 +73,10 @@ are `done`.
 - **020-05 AC 5:** markdown shows `, scope +N` only when the change is not zero, while
   `--json` always carries `scope_change`. When a release's history starts at 0/0,
   `scope_change` counts from that first point, so every slice shows as added.
+- **020-01 (bug 003, 2026-12-18):** a release's series also starts with its state at the
+  `--history-days` window start, stamped at that time. A release that existed before the
+  window and never changed inside it also gets a closing point at "now" with that same
+  state, so it reads idle (`stalled` / `at_risk`) rather than `unknown`. The read
+  therefore depends on the window: with a 1-day window, one commit 30 hours old reads
+  `at_risk (no-pace)` against a deadline; with the default 120 days it reads
+  `insufficient-history`.

@@ -48,8 +48,9 @@ The workflow:
    say a turn is done.
 5. Only the owner moves a spec or slice from `draft` to `ready`.
 
-When upgrading jig, bump the marketplace `ref` in `.claude/settings.json` and, once CI
-exists (slice 017-03), `JIG_REF` in `.github/workflows/jig-check.yml` together.
+When upgrading jig, bump the marketplace `ref` in `.claude/settings.json` and `JIG_REF`
+in `.github/workflows/jig-check.yml` together. The `cost.py` pin in `gauge/cost.py`
+(commit and SHA-256) moves on its own.
 
 ## Stack
 
