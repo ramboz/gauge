@@ -27,5 +27,5 @@ status: done
 6. Nothing in this slice creates a tag or release by hand.
 7. The first changelog covers only v1's commits (owner decision, 2026-12-18: "changelog:
    start at v1"). The config's top-level `bootstrap-sha` is the main commit `v1-poc`
-   branched from. A test checks it is an ancestor of HEAD and not HEAD, skipping in a
-   shallow checkout.
+   branched from. A test checks it is an ancestor of HEAD and not HEAD, skipping only
+   when that commit is not in the checkout (as in a depth-1 clone).

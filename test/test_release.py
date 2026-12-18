@@ -86,10 +86,10 @@ def test_first_changelog_starts_at_v1():
     sha = config["bootstrap-sha"]
     assert sha == "f6f649f912e2d8d94cb7ad8e03e5154db26ab6a8"
     git = ["git", "-C", str(ROOT)]
-    shallow = subprocess.run(git + ["rev-parse", "--is-shallow-repository"],
-                             capture_output=True, text=True).stdout.strip()
-    if shallow != "false":
-        pytest.skip("shallow checkout: v1's base commit is not here")
+    present = subprocess.run(git + ["cat-file", "-e", f"{sha}^{{commit}}"],
+                             capture_output=True)
+    if present.returncode != 0:
+        pytest.skip("v1's base commit is not in this checkout (shallow clone or no git)")
     ancestor = subprocess.run(git + ["merge-base", "--is-ancestor", sha, "HEAD"])
     head = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True)
     assert ancestor.returncode == 0 and head.stdout.strip() != sha
