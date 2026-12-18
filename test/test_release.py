@@ -84,8 +84,15 @@ def test_first_changelog_starts_at_v1():
     commit v1-poc branched from, so release-please reads only the commits after it."""
     config = json.loads((GITHUB / "release-please-config.json").read_text())
     sha = config["bootstrap-sha"]
-    assert re.fullmatch(r"[0-9a-f]{40}", sha)
     assert sha == "f6f649f912e2d8d94cb7ad8e03e5154db26ab6a8"
+    git = ["git", "-C", str(ROOT)]
+    shallow = subprocess.run(git + ["rev-parse", "--is-shallow-repository"],
+                             capture_output=True, text=True).stdout.strip()
+    if shallow != "false":
+        pytest.skip("shallow checkout: v1's base commit is not here")
+    ancestor = subprocess.run(git + ["merge-base", "--is-ancestor", sha, "HEAD"])
+    head = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True)
+    assert ancestor.returncode == 0 and head.stdout.strip() != sha
 
 
 def test_version_flag_accepts_the_prerelease_form(tmp_path):

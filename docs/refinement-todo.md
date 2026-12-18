@@ -35,7 +35,9 @@ byte-identical to the earlier pin. `.claude/settings.json` and `jig-check.yml` s
 
 **Trigger:** right after the `v1.0.0-beta.1` release PR merges.
 `bootstrap-sha` (owner, 2026-12-18: the changelog starts at v1) can go at the same time;
-release-please reads from the last release tag after that.
+release-please reads from the last release tag after that. It only helps if v1 reaches
+`main` as individual commits (fast-forward, rebase or merge commit): squash-merging
+`v1-poc` would leave one commit after it, and the changelog would be its title alone.
 
 ## Reports
 
