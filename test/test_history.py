@@ -101,7 +101,7 @@ def test_release_with_no_slices_and_no_git(tmp_path):
     git(tmp_path, "init", "-q", str(root))
     spec(root, "001", "empty")
     commit(root, "spec only", "2026-12-01T10:00:00+00:00")
-    assert history.series(root, now=NOW)["series"].get("empty", []) == []
+    assert "empty" not in history.series(root, now=NOW)["series"]  # read as []
     plain = tmp_path / "plain"
     plain.mkdir()
     got = history.series(plain, now=NOW)
@@ -119,3 +119,42 @@ def test_a_status_change_that_keeps_the_counts_still_adds_a_point(tmp_path):
     got = history.series(root, now=NOW)
     assert points(got["series"], "alpha") == [("2026-12-01T10:00:00Z", 0, 1),
                                               ("2026-12-02T10:00:00Z", 0, 1)]
+
+
+def test_only_frontmatter_counts_and_a_specs_own_status_adds_no_point(tmp_path):
+    root = tmp_path / "r"
+    git(tmp_path, "init", "-q", str(root))
+    spec(root, "001", "alpha")
+    sl(root, "001", "01", "ready")
+    commit(root, "start", "2026-12-01T10:00:00+00:00")
+    write(root, "docs/specs/001-x/slice-01-s.md",
+          "---\nstatus: ready\n---\n\nExample:\n\nstatus: done\n")
+    write(root, "docs/specs/001-x/spec.md",
+          "---\nstatus: done\nrelease: alpha\n---\n\nrelease: other\n")
+    commit(root, "body examples and spec status", "2026-12-02T10:00:00+00:00")
+    got = history.series(root, now=NOW)["series"]
+    assert set(got) == {"alpha"}
+    assert points(got, "alpha") == [("2026-12-01T10:00:00Z", 0, 1)]
+
+
+def test_deleting_a_status_line_and_crlf_and_merges(tmp_path):
+    root = tmp_path / "r"
+    git(tmp_path, "init", "-q", "-b", "main", str(root))
+    spec(root, "001", "alpha")
+    sl(root, "001", "01", "done")
+    sl(root, "001", "02", "ready")
+    commit(root, "start", "2026-12-01T10:00:00+00:00")
+    write(root, "docs/specs/001-x/slice-01-s.md", "---\n---\n\n# no status now\n")
+    write(root, "docs/specs/001-x/slice-02-s.md", "---\r\nstatus: done\r\n---\r\n")
+    commit(root, "drop one status, crlf done", "2026-12-02T10:00:00+00:00")
+    git(root, "checkout", "-q", "-b", "side")
+    sl(root, "001", "01", "done")
+    commit(root, "side: done", "2026-12-03T10:00:00+00:00")
+    git(root, "checkout", "-q", "main")
+    sl(root, "001", "03", "ready")
+    commit(root, "main: new slice", "2026-12-04T10:00:00+00:00")
+    git(root, "merge", "-q", "--no-ff", "-m", "merge side", "side",
+        date="2026-12-05T10:00:00+00:00")
+    got = points(history.series(root, now=NOW)["series"], "alpha")
+    assert got == [("2026-12-01T10:00:00Z", 1, 2), ("2026-12-02T10:00:00Z", 1, 2),
+                   ("2026-12-04T10:00:00Z", 1, 3), ("2026-12-05T10:00:00Z", 2, 3)]

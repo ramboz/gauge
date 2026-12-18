@@ -54,6 +54,11 @@ def _frontmatter(path: Path) -> dict:
         text = path.read_text(errors="replace")
     except OSError:
         return {}
+    return frontmatter(text)
+
+
+def frontmatter(text: str) -> dict:
+    """`key: value` pairs of a closed `---` frontmatter block, values lowercased."""
     lines = text.split("\n")
     if lines[0].rstrip() != "---":
         return {}
