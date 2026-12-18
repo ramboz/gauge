@@ -158,3 +158,12 @@ def test_deleting_a_status_line_and_crlf_and_merges(tmp_path):
     got = points(history.series(root, now=NOW)["series"], "alpha")
     assert got == [("2026-12-01T10:00:00Z", 1, 2), ("2026-12-02T10:00:00Z", 1, 2),
                    ("2026-12-04T10:00:00Z", 1, 3), ("2026-12-05T10:00:00Z", 2, 3)]
+
+
+def test_a_release_that_is_not_a_safe_slug_is_ignored(tmp_path):
+    root = tmp_path / "r"
+    git(tmp_path, "init", "-q", str(root))
+    spec(root, "001", "Bad Slug/..")
+    sl(root, "001", "01", "done")
+    commit(root, "start", "2026-12-01T10:00:00+00:00")
+    assert history.series(root, now=NOW)["series"] == {}

@@ -1,0 +1,86 @@
+"""Release forecast tiers and RAG (spec 020-02): one pure function, no clock of its own.
+
+Gates run before the tier choice. Targets come only from the registry (ADR-0011): a
+hard `deadline` (tier 1), else a soft `appetiteWindow` (tier 2), else a neutral, date-free
+pace (tier 3). Unknown never reads as healthy (ADR-0012, ADR-0018).
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+
+PACE_DAYS = 14
+RAG = {"on_track": "green", "within-appetite": "green", "at_risk": "red",
+       "over-appetite": "amber", "advancing": "gray", "stalled": "gray", "unknown": "gray",
+       "closed": None}
+
+
+def _when(at: str) -> datetime:
+    return datetime.fromisoformat(at[:-1] + "+00:00" if at.endswith("Z") else at)
+
+
+def _progress(point: dict):
+    return point["done"] / point["total"] if point["total"] else None
+
+
+def _at(series: list, moment: datetime):
+    """Progress in effect at `moment` (the last point at or before it), or None."""
+    value = None
+    for p in series:
+        if _when(p["at"]) <= moment:
+            value = _progress(p)
+    return value
+
+
+def _pace(series: list, today: date):
+    """Progress per day over the last PACE_DAYS, else over the whole series."""
+    end = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
+    start = end - timedelta(days=PACE_DAYS)
+    now, then = _at(series, end), _at(series, start)
+    if then is not None and now is not None:
+        return (now - then) / PACE_DAYS
+    first = series[0]
+    days = (end - _when(first["at"])).total_seconds() / 86400
+    if now is None or _progress(first) is None or days <= 0:
+        return None
+    return (now - _progress(first)) / days
+
+
+def _result(tier: str, reason=None) -> dict:
+    return {"forecast": tier, "reason": reason, "rag": RAG[tier]}
+
+
+def _date(value):
+    return date.fromisoformat(value) if value and value != "unknown" else value
+
+
+def forecast(series: list, deadline, appetite_window, today: date, status=None) -> dict:
+    """{"forecast", "reason", "rag"} for one release. `today` is passed in, never read."""
+    if status in ("shipped", "dropped"):
+        return _result("closed", status)
+    if not series or not series[-1]["total"]:
+        return _result("unknown", "no-slices")
+    spaced = {_when(p["at"]).date() for p in series}
+    if len(series) < 2 or (max(spaced) - min(spaced)).days < 1:
+        return _result("unknown", "insufficient-history")
+    deadline, window = _date(deadline), _date(appetite_window)
+    pace = _pace(series, today)
+    progress = _progress(series[-1])
+    if deadline == "unknown" or (deadline is None and window == "unknown"):
+        return _result("unknown", "target-unknown")
+    if isinstance(deadline, date):
+        if progress >= 1:
+            return _result("on_track", "complete")
+        if today > deadline:
+            return _result("at_risk", "deadline-passed")
+        if not pace or pace <= 0:
+            return _result("at_risk", "no-pace")
+        finish = today + timedelta(days=(1 - progress) / pace)
+        return _result("on_track" if finish <= deadline else "at_risk", "pace")
+    if isinstance(window, date):
+        if today <= window:
+            return _result("within-appetite", None)
+        return _result("over-appetite", "cutline-due")
+    if pace is None:
+        return _result("unknown", "target-unknown")
+    return _result("advancing" if pace > 0 else "stalled", None)

@@ -16,11 +16,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# jig `claude/v3-factory-gaps` head with spec 141-01/02 (PR #289, not merged yet).
-# Bump to the v3-poc merge commit once #289 lands (docs/refinement-todo.md).
+# jig v3-poc: the squash merge of PR #289 (spec 141-01/02, cost.py --records). The file
+# is byte-identical to the branch head pinned before (fb1bb4c); same SHA-256.
 PIN = {
     "repo": "ramboz/jig",
-    "commit": "fb1bb4c5702aa33e0ccb2de2fda3a5db9ddfc5e6",
+    "commit": "00f912600c09e1167f13430f7b57fee90b559b1e",
     "path": "v3/tools/cost.py",
     "sha256": "c48143c336e916b0518047e78ecfd9c00e2a5c1aafb2b7ac84beec570d74b9c3",
 }

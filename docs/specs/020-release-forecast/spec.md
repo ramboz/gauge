@@ -54,3 +54,13 @@ are `done`.
 - [020-02: Forecast tiers and RAG](slice-02-forecast.md)
 - [020-03: Attention queue](slice-03-attention.md)
 - [020-04: `gauge status` output](slice-04-status.md)
+
+## Deviation log
+
+- **020-02 AC 1:** `forecast()` also takes the release's shaper `status` (as a keyword),
+  which the `closed` gate needs. The gates run in this order: `closed`, then
+  `unknown (no-slices)` (020-01 AC 4: an empty series, or a last point with no slices),
+  then `insufficient-history`. A shipped release with no history therefore reads
+  `closed`, not `unknown`. Reasons are `pace`, `no-pace` (no positive pace with a
+  deadline ahead), `complete`, `deadline-passed` and `cutline-due`; the tier-2 and
+  tier-3 reads have no reason.

@@ -14,7 +14,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from gauge.jig import _utc, frontmatter
+from gauge.jig import SLUG, _utc, frontmatter
 
 SPEC_FILE = re.compile(r"docs/specs/(\d{3})-[^/]+/spec\.md")
 SLICE_FILE = re.compile(r"docs/specs/(\d{3})-[^/]+/slice-(\d{2})-[^/]*\.md")
@@ -74,10 +74,11 @@ class _State:
         kind, name = self.key_of(path)
         values = frontmatter(text) if text is not None else None
         if kind == "release":
+            rel = values.get("release") if values is not None else None
             if values is None:
                 self.release.pop(name, None)
-            else:
-                self.release[name] = values.get("release") or None
+            else:  # as jig.read: a release that is not a safe slug is ignored
+                self.release[name] = rel if rel and SLUG.fullmatch(rel) else None
         else:
             if values is None:
                 self.slices.pop(name, None)
@@ -120,7 +121,9 @@ def series(repo, history_days: int = 120, now=None) -> dict:
     rng = f"{base}..HEAD" if base else "HEAD"
     log = _git(repo, "log", "--reverse", "--first-parent", "--diff-merges=first-parent",
                rng, "--format=%x1e%H %cI", "--name-status", "--no-renames", "--relative",
-               "--", "docs/specs") or ""
+               "--", "docs/specs")
+    if log is None:
+        return {"series": {}, "warnings": [f"history: git log failed in {repo.name}"]}
     out: dict = {}
     for block in log.split("\x1e")[1:]:
         lines = [x for x in block.split("\n") if x.strip()]

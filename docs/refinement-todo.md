@@ -21,12 +21,11 @@ Each slice was reviewed on its own as it was built. `jig check --pr` from `v1-po
 **Trigger:** before opening the `v1-poc` → `main` pull request. Run one fresh review of
 the whole branch, record its trailer, and check that `jig check --pr` passes.
 
-### Bump the cost.py pin to the jig merge commit
+### ~~Bump the cost.py pin to the jig merge commit~~ (done 2026-12-18)
 
-Slice 018-06 pins a commit on jig's `claude/v3-factory-gaps` branch (jig PR #289). jig
-asks for the `v3-poc` merge commit to be pinned once #289 lands.
-
-**Trigger:** when jig PR #289 merges.
+`gauge/cost.py` now pins jig `v3-poc` at 00f9126, the merge of jig PR #289. The file is
+byte-identical to the earlier pin. `.claude/settings.json` and `jig-check.yml` stay on
+`v3.0.0-beta.10` until jig cuts the next beta.
 
 ## Reports
 
