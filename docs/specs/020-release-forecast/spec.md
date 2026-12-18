@@ -1,5 +1,5 @@
 ---
-status: done
+status: draft
 release: gauge-v1
 ---
 
@@ -54,6 +54,7 @@ are `done`.
 - [020-02: Forecast tiers and RAG](slice-02-forecast.md)
 - [020-03: Attention queue](slice-03-attention.md)
 - [020-04: `gauge status` output](slice-04-status.md)
+- [020-05: Pace that adding scope doesn't slow down](slice-05-scope-stable-pace.md) (draft, added 2026-12-18)
 
 ## Deviation log
 
