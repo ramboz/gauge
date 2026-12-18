@@ -79,6 +79,15 @@ def test_first_release_is_1_0_0_beta_1_as_a_prerelease():
         assert line in (ROOT / rel).read_text(), rel
 
 
+def test_first_changelog_starts_at_v1():
+    """Owner, 2026-12-18: the first changelog covers v1 only. bootstrap-sha is the main
+    commit v1-poc branched from, so release-please reads only the commits after it."""
+    config = json.loads((GITHUB / "release-please-config.json").read_text())
+    sha = config["bootstrap-sha"]
+    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+    assert sha == "f6f649f912e2d8d94cb7ad8e03e5154db26ab6a8"
+
+
 def test_version_flag_accepts_the_prerelease_form(tmp_path):
     pkg = tmp_path / "hosts" / "claude" / ".claude-plugin"
     pkg.mkdir(parents=True)

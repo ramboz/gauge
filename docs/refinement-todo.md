@@ -34,6 +34,8 @@ byte-identical to the earlier pin. `.claude/settings.json` and `jig-check.yml` s
 `release-as` has to go, or every later release PR proposes the same version.
 
 **Trigger:** right after the `v1.0.0-beta.1` release PR merges.
+`bootstrap-sha` (owner, 2026-12-18: the changelog starts at v1) can go at the same time;
+release-please reads from the last release tag after that.
 
 ## Reports
 

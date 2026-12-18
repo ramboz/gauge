@@ -3,6 +3,7 @@
   "release-type": "simple",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
+  "bootstrap-sha": "f6f649f912e2d8d94cb7ad8e03e5154db26ab6a8",
   "bump-minor-pre-major": true,
   "packages": {
     ".": {
