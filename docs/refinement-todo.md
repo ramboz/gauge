@@ -5,7 +5,7 @@ v1, and items tied to the removed Node dashboard, are in `main`'s history of thi
 
 ## Before v1 merges to main
 
-### Drop the `v1-poc` push trigger from CI
+### ~~Drop the `v1-poc` push trigger from CI~~ (done 2026-12-18)
 
 `.github/workflows/ci.yml` also runs on pushes to `v1-poc`, which slice 017-03 needed for
 its green run.

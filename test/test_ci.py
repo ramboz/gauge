@@ -32,8 +32,7 @@ def steps_run(workflow):
 
 def test_ci_runs_on_prs_and_main_pushes_on_both_pythons():
     ci = text("ci.yml")
-    assert re.search(r'^"on":\n  pull_request:\n  push:\n    branches: \[main, v1-poc\]$', ci,
-                     re.M)
+    assert re.search(r'^"on":\n  pull_request:\n  push:\n    branches: \[main\]$', ci, re.M)
     assert 'python-version: ["3.9", "3.12"]' in ci
     assert "fail-fast: false" in ci
     run = steps_run(ci)
