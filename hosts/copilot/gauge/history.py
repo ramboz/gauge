@@ -124,7 +124,11 @@ def series(repo, history_days: int = 120, now=None) -> dict:
                "--", "docs/specs")
     if log is None:
         return {"series": {}, "warnings": [f"history: git log failed in {repo.name}"]}
-    out: dict = {}
+    # The state at the window's start is each release's first point (bug 003), so a
+    # release that existed before the window keeps its history inside it.
+    out: dict = {rel: [{"at": cutoff, "done": done, "total": total}]
+                 for rel, (done, total) in sorted(state.counts().items())}
+    seeded = set(out)
     for block in log.split("\x1e")[1:]:
         lines = [x for x in block.split("\n") if x.strip()]
         sha, when = lines[0].split(" ", 1)
@@ -148,4 +152,11 @@ def series(repo, history_days: int = 120, now=None) -> dict:
                 done, total = after.get(rel, (0, 0))
                 out.setdefault(rel, []).append({"at": _utc(when), "done": done,
                                                 "total": total})
+    # A release that existed before the window and never changed inside it is idle,
+    # not unknown: close its series at `now` with the same state.
+    stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for rel in seeded:
+        points = out[rel]
+        if len(points) == 1 and points[0]["at"] < stamp:
+            points.append(dict(points[0], at=stamp))
     return {"series": out, "warnings": []}

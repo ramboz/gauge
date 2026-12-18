@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from conftest import git, write
 
 from gauge import history
+from gauge.forecast import forecast
 
 NOW = datetime(2026, 12, 18, tzinfo=timezone.utc)
 
@@ -70,10 +71,13 @@ def test_scripted_series_with_reopen_and_a_release_move(tmp_path):
 def test_history_window_starts_from_the_state_before_it(tmp_path):
     root = scripted(tmp_path)
     got = history.series(root, history_days=1, now=datetime(2026, 12, 6, 12, tzinfo=timezone.utc))
-    assert points(got["series"], "alpha") == [("2026-12-06T10:00:00Z", 1, 4)]
+    # the state at the window's start is the first point (bug 003)
+    assert points(got["series"], "alpha") == [("2026-12-05T12:00:00Z", 0, 4),
+                                              ("2026-12-06T10:00:00Z", 1, 4)]
     got = history.series(root, history_days=13, now=datetime(2026, 12, 14, 12,
                                                               tzinfo=timezone.utc))
-    assert points(got["series"], "alpha")[0] == ("2026-12-02T10:00:00Z", 1, 3)
+    assert points(got["series"], "alpha")[:2] == [("2026-12-01T12:00:00Z", 0, 3),
+                                                  ("2026-12-02T10:00:00Z", 1, 3)]
 
 
 def test_reads_only_and_ignores_uncommitted_work(tmp_path):
@@ -167,3 +171,19 @@ def test_a_release_that_is_not_a_safe_slug_is_ignored(tmp_path):
     sl(root, "001", "01", "done")
     commit(root, "start", "2026-12-01T10:00:00+00:00")
     assert history.series(root, now=NOW)["series"] == {}
+
+
+def test_an_idle_release_keeps_its_state_from_before_the_window(tmp_path):
+    """B-idle-release-history: no change inside the window must not read as no history."""
+    root = tmp_path / "r"
+    git(tmp_path, "init", "-q", str(root))
+    spec(root, "001", "r1")
+    sl(root, "001", "01", "done")
+    sl(root, "001", "02", "ready")
+    sl(root, "001", "03", "ready")
+    commit(root, "start", "2026-03-10T10:00:00+00:00")
+    series = history.series(root, now=NOW)["series"].get("r1", [])
+    assert [(p["at"], p["done"], p["total"]) for p in series] == [
+        ("2026-08-20T00:00:00Z", 1, 3), ("2026-12-18T00:00:00Z", 1, 3)]
+    fc = forecast(series, "2026-12-01", None, NOW.date())
+    assert (fc["forecast"], fc["reason"]) == ("at_risk", "deadline-passed")
