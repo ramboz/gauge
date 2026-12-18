@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 019-02: `gauge spend` rollup and output
