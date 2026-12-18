@@ -25,9 +25,10 @@ def test_bin_entry_help():
 
 
 def test_unbuilt_commands_exit_2(tmp_path):
+    # spend is built since 019-02 (test/test_spend_cli.py); status until spec 020
     reg = tmp_path / "config.json"
     reg.write_text('{"version": 1, "projects": []}')
-    for cmd in ("spend", "status"):
+    for cmd in ("status",):
         out = run_gauge(cmd, env={"GAUGE_CONFIG": str(reg)})
         assert out.returncode == 2, (cmd, out.stdout, out.stderr)
         assert "not built yet" in out.stderr

@@ -1,11 +1,39 @@
 """Command line entry point."""
 
 import argparse
+import json
 import sys
 
-from gauge import __version__, registry
+from gauge import __version__, cost, registry, rollup, spend
 
 NOT_BUILT = "gauge {}: not built yet (see docs/releases/gauge-v1.md)"
+
+
+def _dims(text: str) -> list:
+    dims = [d.strip() for d in text.split(",") if d.strip()]
+    unknown = [d for d in dims if d not in rollup.DIMS]
+    if unknown or not dims:
+        raise ValueError(f"gauge spend: unknown dimension {', '.join(unknown) or text!r}; "
+                         f"use {', '.join(rollup.DIMS)}")
+    return dims
+
+
+def run_spend(args) -> int:
+    try:
+        by = _dims(args.by)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    got = spend.collect(since=args.since, host=args.host)
+    records = got["records"]
+    if args.project:
+        records = [r for r in records if r.get("project") == args.project]
+    report = rollup.rollup(records, got["not_yet_priced"], by, got["warnings"])
+    if args.json:
+        print(json.dumps(report, indent=1, sort_keys=False))
+    else:
+        sys.stdout.write(rollup.markdown(report))
+    return 0
 
 
 def main(argv=None):
@@ -13,12 +41,24 @@ def main(argv=None):
         prog="gauge", description="Where AI spend went, and whether each release will hold.")
     parser.add_argument("--version", action="version", version=f"gauge {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("spend", help="spend by project, activity, release, spec and slice")
+    p_spend = commands.add_parser("spend",
+                                  help="spend by project, activity, release, spec and slice")
+    p_spend.add_argument("--by", default=",".join(rollup.DEFAULT_BY),
+                         help=f"comma list of: {', '.join(rollup.DIMS)} "
+                              f"(default: {','.join(rollup.DEFAULT_BY)})")
+    p_spend.add_argument("--since", metavar="YYYY-MM-DD")
+    p_spend.add_argument("--host", choices=rollup.HOSTS)
+    p_spend.add_argument("--project", metavar="OWNER/NAME")
+    fmt = p_spend.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true", help="the JSON report (the contract)")
+    fmt.add_argument("--md", action="store_true", help="markdown tables (default)")
     commands.add_parser("status", help="release progress, forecast, RAG and attention")
     args = parser.parse_args(argv)
     try:
+        if args.command == "spend":
+            return run_spend(args)
         registry.load()
-    except registry.RegistryError as e:
+    except (registry.RegistryError, cost.CostError) as e:
         print(f"gauge: {e}", file=sys.stderr)
         return 2
     print(NOT_BUILT.format(args.command), file=sys.stderr)
