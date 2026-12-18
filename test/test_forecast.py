@@ -34,6 +34,9 @@ CASES = [
     ("across midnight, under a day", [{"at": "2026-12-01T23:00:00Z", "done": 0, "total": 2},
                                       {"at": "2026-12-02T01:00:00Z", "done": 1, "total": 2}],
      "2027-01-01", None, TODAY, None, "unknown", "insufficient-history"),
+    ("one real point after 0/0", [{"at": "2026-12-01T10:00:00Z", "done": 0, "total": 0},
+                                  {"at": "2026-12-11T10:00:00Z", "done": 1, "total": 4}],
+     "2027-01-31", None, TODAY, None, "unknown", "insufficient-history"),
     ("leading 0/0 is skipped", s((1, 0, 0), (2, 0, 4), (6, 2, 4), (11, 3, 4)), "2027-01-31",
      None, TODAY, None, "on_track", "pace"),
     # tier 1: deadline. HALF finishes on 2026-12-22 (see HALF)
@@ -80,14 +83,11 @@ def test_pace_uses_the_last_14_days_when_the_series_covers_them():
     assert forecast(old, "2027-01-09", None, date(2026, 12, 28))["forecast"] == "at_risk"
 
 
-
-def test_tier_3_without_a_computable_pace_is_target_unknown():
-    zero_then_some = [{"at": "2026-12-01T10:00:00Z", "done": 0, "total": 0},
-                      {"at": "2026-12-05T10:00:00Z", "done": 0, "total": 0},
-                      {"at": "2026-12-11T10:00:00Z", "done": 1, "total": 2}]
-    got = forecast(zero_then_some[:2] + [dict(zero_then_some[2], at="2026-12-30T10:00:00Z")],
-                   None, None, date(2026, 12, 11))
+def test_no_computable_pace_never_reads_red_or_neutral():
+    """Defensive: only reachable when every point is after `today` (clock skew)."""
+    later = [{"at": "2026-12-20T10:00:00Z", "done": 1, "total": 2},
+             {"at": "2026-12-30T10:00:00Z", "done": 1, "total": 2}]
+    got = forecast(later, None, None, date(2026, 12, 11))
     assert (got["forecast"], got["reason"]) == ("unknown", "target-unknown")
-    got = forecast(zero_then_some[:2] + [dict(zero_then_some[2], at="2026-12-30T10:00:00Z")],
-                   "2027-01-31", None, date(2026, 12, 11))
+    got = forecast(later, "2027-01-31", None, date(2026, 12, 11))
     assert (got["forecast"], got["reason"]) == ("unknown", "insufficient-history")

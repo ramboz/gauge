@@ -24,14 +24,12 @@ def test_bin_entry_help():
     assert "{spend,status}" in out.stdout
 
 
-def test_unbuilt_commands_exit_2(tmp_path):
-    # spend is built since 019-02 (test/test_spend_cli.py); status until spec 020
-    reg = tmp_path / "config.json"
-    reg.write_text('{"version": 1, "projects": []}')
-    for cmd in ("status",):
-        out = run_gauge(cmd, env={"GAUGE_CONFIG": str(reg)})
+def test_both_commands_need_a_registry(tmp_path):
+    # Built in 019-02 and 020-04. Without a registry they stop before reading any spend.
+    for cmd in ("spend", "status"):
+        out = run_gauge(cmd, env={"GAUGE_CONFIG": str(tmp_path / "absent.json")})
         assert out.returncode == 2, (cmd, out.stdout, out.stderr)
-        assert "not built yet" in out.stderr
+        assert "no project registry" in out.stderr
 
 
 def test_pyproject_floor_and_no_runtime_deps():

@@ -38,7 +38,7 @@ def reasons(ctx: dict, today: date) -> list:
             out.append((3, "jig", f"newest review of {sid} failed"))
     if ctx.get("dangling"):
         out.append((3, "shaper", "specs link to this release, but it has no plan file"))
-    since = today - timedelta(days=CLAIM_DAYS)
+    since = today - timedelta(days=CLAIM_DAYS - 1)  # the last 7 days, today included
     clashes = sorted({p.get("slice") for p in ctx.get("passes") or []
                       if p.get("outcome") == "claimed-elsewhere" and p.get("slice") in slices
                       and (_day(p.get("at")) or date.min) >= since})

@@ -64,3 +64,8 @@ are `done`.
   `closed`, not `unknown`. Reasons are `pace`, `no-pace` (no positive pace with a
   deadline ahead), `complete`, `deadline-passed` and `cutline-due`; the tier-2 and
   tier-3 reads have no reason.
+- **020-02 (follow-up in 020-03/020-04):** reads are conservative.
+  - With a deadline but no computable pace, the read is `unknown (insufficient-history)`
+    rather than red.
+  - The history gate counts only points that had slices.
+  - The projected finish rounds up to whole days.

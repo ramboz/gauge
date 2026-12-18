@@ -72,3 +72,11 @@ def test_signals_only_count_for_the_releases_own_slices_and_recent_claims():
 def test_same_inputs_same_order():
     entries = [entry("b/b", "z"), entry("a/a", "y"), entry("a/a", "x", "at_risk")]
     assert queue(entries, TODAY) == queue(list(reversed(entries)), TODAY)
+
+
+def test_the_claim_window_is_seven_days_including_today():
+    def claim(at):
+        return entry("a/a", at, passes=[{"slice": "001-01", "outcome": "claimed-elsewhere",
+                                         "at": f"{at}T00:00:00Z"}])
+    q = queue([claim("2026-12-12"), claim("2026-12-11")], TODAY)
+    assert {x["release"]: x["tier"] for x in q} == {"2026-12-12": 3, "2026-12-11": 4}

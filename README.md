@@ -13,8 +13,8 @@ a `gauge` skill on each host (Claude Code, Codex, GitHub Copilot CLI) shows the 
 the chat. gauge never writes to the projects it reads, and it never turns an unknown
 value into zero.
 
-> Status: v1 is being built on branch `v1-poc`. `gauge spend` works; `gauge status`
-> reports "not built yet" until spec 020 lands.
+> Status: v1 is being built on branch `v1-poc`. `gauge spend` and `gauge status` work;
+> host packages and releases come with spec 021.
 
 ```sh
 python3 -m gauge --help        # or bin/gauge --help
@@ -72,6 +72,52 @@ checkout instead). Projects come from the registry, read from `$GAUGE_CONFIG`, e
 ```
 
 Exit code 2 means gauge can't report: no registry, or `cost.py` missing or failing.
+
+## `gauge status`
+
+```sh
+gauge status [--project OWNER/NAME] [--history-days N] [--json | --md]
+```
+
+For each registered project, `gauge status` lists its shaper releases, plus any release
+its specs link to that has no plan file. Each release shows:
+
+- progress: done of total slices, from the specs whose `release:` names it;
+- a forecast and its RAG colour (ADR-0012, ADR-0013, ADR-0018);
+- its spend per host.
+
+The forecast is computed from the release's progress history in git (`--history-days`,
+default 120) and the targets in the registry: `deadline` and `appetiteWindow`, each a
+date or `unknown`. It is one of:
+
+- `on_track` or `at_risk` against a deadline;
+- `within-appetite` or `over-appetite` against an appetite window;
+- `advancing` or `stalled` with no target;
+- `closed` once shipped or dropped;
+- `unknown`, with a reason.
+
+A project with no plans reads `unknown (no-release-plan)`. The attention queue then
+orders every open release, across projects, by tier, with the reasons that put it
+there. If spend can't be read, `status` still reports, with spend `unknown` and a
+warning.
+
+```json
+{"v": 1,
+ "projects": [{"id": "acme/shop", "specs": 2, "slices": 2,
+               "spend": {"claude": {"unit": "usd", "amount": 1.5}},
+               "releases": [{"slug": "checkout-v2", "title": "Checkout v2",
+                             "status": "committed", "plan": true,
+                             "progress": {"done": 1, "total": 2, "pct": 50},
+                             "forecast": "unknown", "reason": "insufficient-history",
+                             "rag": "gray",
+                             "spend": {"claude": {"unit": "usd", "amount": 1.5}}}]}],
+ "attention": [{"project": "acme/shop", "release": "checkout-v2", "tier": 4,
+                "reasons": [{"source": null, "reason": "no signal"}]}],
+ "warnings": []}
+```
+
+A project without plans also carries `"forecast": {"forecast": "unknown", "reason":
+"no-release-plan", "rag": "gray"}`. Spend is `null` when it can't be read.
 
 ## Read more
 

@@ -63,8 +63,8 @@ def forecast(series: list, deadline, appetite_window, today: date, status=None) 
         return _result("closed", status)
     if not series or not series[-1]["total"]:
         return _result("unknown", "no-slices")
-    times = [_when(p["at"]) for p in series]
-    if len(series) < 2 or max(times) - min(times) < timedelta(days=1):
+    times = [_when(p["at"]) for p in series if p["total"]]  # points that had slices
+    if len(times) < 2 or max(times) - min(times) < timedelta(days=1):
         return _result("unknown", "insufficient-history")
     deadline, window = _date(deadline), _date(appetite_window)
     pace = _pace(series, today)

@@ -3,10 +3,9 @@
 import argparse
 import json
 import sys
+from datetime import date
 
-from gauge import __version__, cost, registry, rollup, spend
-
-NOT_BUILT = "gauge {}: not built yet (see docs/releases/gauge-v1.md)"
+from gauge import __version__, cost, registry, rollup, spend, status
 
 
 def _dims(text: str) -> list:
@@ -58,17 +57,29 @@ def main(argv=None):
     fmt = p_spend.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true", help="the JSON report (the contract)")
     fmt.add_argument("--md", action="store_true", help="markdown tables (default)")
-    commands.add_parser("status", help="release progress, forecast, RAG and attention")
+    p_status = commands.add_parser("status",
+                                   help="release progress, forecast, RAG and attention")
+    p_status.add_argument("--project", metavar="OWNER/NAME")
+    p_status.add_argument("--history-days", type=int, default=120,
+                          help="how far back git history is read (default: 120)")
+    p_status.add_argument("--today", metavar="YYYY-MM-DD", type=date.fromisoformat,
+                          help=argparse.SUPPRESS)  # tests pin the day
+    sfmt = p_status.add_mutually_exclusive_group()
+    sfmt.add_argument("--json", action="store_true", help="the JSON report (the contract)")
+    sfmt.add_argument("--md", action="store_true", help="markdown (default)")
     args = parser.parse_args(argv)
     try:
         if args.command == "spend":
             return run_spend(args)
-        registry.load()
+        report = status.build(args.project, args.history_days, args.today)
     except (registry.RegistryError, cost.CostError) as e:
         print(f"gauge: {e}", file=sys.stderr)
         return 2
-    print(NOT_BUILT.format(args.command), file=sys.stderr)
-    return 2
+    if args.json:
+        print(json.dumps(report, indent=1))
+    else:
+        sys.stdout.write(status.markdown(report))
+    return 0
 
 
 if __name__ == "__main__":
