@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 020-01: Release progress history from git
