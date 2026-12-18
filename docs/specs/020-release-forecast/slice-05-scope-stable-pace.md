@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 020-05: Pace that adding scope doesn't slow down
