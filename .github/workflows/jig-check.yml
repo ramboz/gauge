@@ -9,7 +9,7 @@
 # .github/CODEOWNERS).
 #
 # Upgrading jig: bump JIG_REF (a full commit SHA) and the marketplace `ref` in
-# .claude/settings.json together.
+# .claude/settings.json together. Both hold the same commit until jig tags it.
 name: jig-check
 on:
   pull_request:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 env:
   JIG_REPO: ramboz/jig
-  JIG_REF: d2ad80b418ca35e295a8e313de58f9a677ab5126  # tag v3.0.0-beta.10
+  JIG_REF: fb6e1cb91c12946557cf9340862b892623cdb5e2  # v3-poc, jig spec 146 (no tag yet)
   JIG: .jig-tool/v3/plugin/bin/jig
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:

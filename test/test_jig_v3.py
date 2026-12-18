@@ -9,7 +9,7 @@ import subprocess
 import pytest
 from conftest import ROOT
 
-JIG_TAG = "v3.0.0-beta.10"  # hopper's pin when this slice was built
+JIG_TAG = "fb6e1cb91c12946557cf9340862b892623cdb5e2"  # jig v3-poc (spec 146), until tagged
 
 
 def test_settings_pin_the_jig_v3_marketplace():

@@ -20,7 +20,8 @@ Read [README.md](README.md) for the overview.
 jig is installed as a plugin, never copied into this repo (ADR-0023).
 
 - **Claude Code:** `.claude/settings.json` declares the `jig-v3` marketplace, pinned to a
-  release tag, and enables `jig-v3@jig-v3`.
+  release tag, and enables `jig-v3@jig-v3`. Until jig tags spec 146, the pin is a `v3-poc`
+  commit instead.
   1. Trust the folder when asked.
   2. Install the plugin once per clone:
      `claude plugin install jig-v3@jig-v3 --scope project`.
@@ -28,9 +29,9 @@ jig is installed as a plugin, never copied into this repo (ADR-0023).
   Cloud sessions ignore marketplaces that a repo declares. Add the plugin to your
   claude.ai account instead.
 - **GitHub Copilot CLI:**
-  `copilot plugin marketplace add ramboz/jig#v3.0.0-beta.10`, then
+  `copilot plugin marketplace add ramboz/jig#fb6e1cb91c12946557cf9340862b892623cdb5e2`, then
   `copilot plugin install jig-v3@jig-v3`.
-- **Codex:** `codex plugin marketplace add ramboz/jig#v3.0.0-beta.10`, then
+- **Codex:** `codex plugin marketplace add ramboz/jig#fb6e1cb91c12946557cf9340862b892623cdb5e2`, then
   `codex plugin add jig-v3@jig-v3`.
 
 Run `jig where` once to print the exact `jig` command path for your host.

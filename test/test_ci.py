@@ -5,6 +5,7 @@ GitHub, is checked after the push.
 """
 
 import ast
+import json
 import re
 
 from conftest import ROOT
@@ -19,7 +20,7 @@ HOPPER_ACTIONS = {
     "googleapis/release-please-action": {"v4"},
 }
 HOPPER_RUFF = "ruff==0.15.17"
-JIG_REF = "d2ad80b418ca35e295a8e313de58f9a677ab5126"  # tag v3.0.0-beta.10, as hopper
+JIG_REF = "fb6e1cb91c12946557cf9340862b892623cdb5e2"  # jig v3-poc with spec 146, until it is tagged
 
 
 def text(name):
@@ -73,9 +74,8 @@ def test_jig_check_fetches_a_pinned_checker_not_the_pr_head():
 
 
 def test_jig_ref_matches_the_plugin_pin():
-    settings = (ROOT / ".claude/settings.json").read_text()
-    assert '"ref": "v3.0.0-beta.10"' in settings
-    assert "# tag v3.0.0-beta.10" in text("jig-check.yml")
+    settings = json.loads((ROOT / ".claude/settings.json").read_text())
+    assert settings["extraKnownMarketplaces"]["jig-v3"]["source"]["ref"] == JIG_REF
 
 
 def test_actions_match_hopper_versions():
