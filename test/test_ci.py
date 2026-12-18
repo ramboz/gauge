@@ -16,6 +16,7 @@ HOPPER_ACTIONS = {
     "actions/checkout": {"v7", "v4"},  # v4 only in jig-check.yml, as hopper's
     "actions/setup-python": {"v6"},
     "amannn/action-semantic-pull-request": {"v5"},
+    "googleapis/release-please-action": {"v4"},
 }
 HOPPER_RUFF = "ruff==0.15.17"
 JIG_REF = "d2ad80b418ca35e295a8e313de58f9a677ab5126"  # tag v3.0.0-beta.10, as hopper
@@ -79,7 +80,7 @@ def test_jig_ref_matches_the_plugin_pin():
 
 
 def test_actions_match_hopper_versions():
-    for name in ("ci.yml", "pr-title.yml", "jig-check.yml"):
+    for name in ("ci.yml", "pr-title.yml", "jig-check.yml", "release.yml"):
         uses = re.findall(r"uses: ([\w./-]+)@(\S+)", text(name))
         assert uses, name
         for action, version in uses:
@@ -92,5 +93,7 @@ def test_codeowners_cover_the_gate_files():
              if line.strip() and not line.startswith("#")}
     for path in ("/.github/workflows/", "/.github/CODEOWNERS", "/.claude/settings.json",
                  "/docs/conventions.md", "/.github/plugin/", "/.claude-plugin/",
-                 "/.codex-plugin/", "/.agents/", "/scripts/"):
+                 "/.codex-plugin/", "/.agents/", "/scripts/",
+                 "/.github/release-please-config.json",
+                 "/.github/.release-please-manifest.json"):
         assert rules.get(path) == ["@ramboz"], path

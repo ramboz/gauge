@@ -27,6 +27,14 @@ the whole branch, record its trailer, and check that `jig check --pr` passes.
 byte-identical to the earlier pin. `.claude/settings.json` and `jig-check.yml` stay on
 `v3.0.0-beta.10` until jig cuts the next beta.
 
+### Drop `release-as` after the first release
+
+`.github/release-please-config.json` pins the first release to `1.0.0-beta.1` with
+`release-as`, and keeps prerelease versioning (`beta`). Once `v1.0.0-beta.1` is out,
+`release-as` has to go, or every later release PR proposes the same version.
+
+**Trigger:** right after the `v1.0.0-beta.1` release PR merges.
+
 ## Reports
 
 ### Claude Code statusline item

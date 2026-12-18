@@ -13,8 +13,8 @@ a `gauge` skill on each host (Claude Code, Codex, GitHub Copilot CLI) shows the 
 the chat. gauge never writes to the projects it reads, and it never turns an unknown
 value into zero.
 
-> Status: v1 is being built on branch `v1-poc`. `gauge spend` and `gauge status` work;
-> host packages and releases come with spec 021.
+> Status: v1 is built on branch `v1-poc`. The first release, `v1.0.0-beta.1` (a GitHub
+> pre-release), comes from release-please once v1 merges to `main`.
 
 ```sh
 python3 -m gauge --help        # or bin/gauge --help
