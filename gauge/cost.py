@@ -144,7 +144,7 @@ def run(since=None, host=None, timeout=600) -> dict:
         last = (out.stderr.strip().splitlines() or [f"exit {out.returncode}"])[-1]
         raise CostError(f"spend: {script} --records failed: {last} (pin "
                         f"{PIN['commit'][:12]})")
-    records, unpriced, bad, warnings = [], {}, 0, []
+    records, unpriced, lines, bad, warnings = [], {}, [], 0, []
     for line in out.stdout.split("\n"):
         if not line.strip():
             continue
@@ -160,6 +160,7 @@ def run(since=None, host=None, timeout=600) -> dict:
                             f"gauge reads version 1 (pin {PIN['commit'][:12]})")
         if rec.get("kind") == "unpriced":
             unpriced.setdefault(rec.get("host") or "unknown", []).append(rec.get("session"))
+            lines.append(rec)
             continue
         rec = normalize(rec)
         if problem(rec):
@@ -168,4 +169,5 @@ def run(since=None, host=None, timeout=600) -> dict:
         records.append(rec)
     if bad:
         warnings.append(f"spend: dropped {bad} record(s) that are not spend-record v1")
-    return {"records": records, "not_yet_priced": unpriced, "warnings": warnings}
+    return {"records": records, "not_yet_priced": unpriced, "unpriced": lines,
+            "warnings": warnings}

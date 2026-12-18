@@ -76,5 +76,24 @@ def collect(since=None, host=None) -> dict:
     warnings = list(got["warnings"])
     releases, runs = _sources(projects, warnings)
     records = [join(r, projects, releases, runs) for r in got["records"]]
+    unpriced = []
+    for u in got.get("unpriced", []):
+        project = u.get("project")
+        if not (isinstance(project, str) and PROJECT.fullmatch(project)):
+            found = registry.project_for(projects, u.get("cwd"))
+            project = found["id"] if found else None
+        unpriced.append({"host": u.get("host"), "session": u.get("session"),
+                         "project": project})
     return {"records": records, "not_yet_priced": got["not_yet_priced"],
-            "warnings": warnings}
+            "unpriced": unpriced, "warnings": warnings}
+
+
+def pending(unpriced: list, project=None) -> dict:
+    """host -> distinct sessions not yet priced, optionally for one project."""
+    out: dict = {}
+    for u in unpriced:
+        if project is None or u["project"] == project:
+            sessions = out.setdefault(u["host"], [])
+            if u["session"] not in sessions:
+                sessions.append(u["session"])
+    return out

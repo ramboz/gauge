@@ -26,12 +26,17 @@ def _shares(recs: list, key: str, total: float) -> dict:
     return {k: round(v / total, 4) for k, v in sorted(sums.items(), key=lambda kv: -kv[1])}
 
 
-def rollup(records: list, not_yet_priced: dict, by=DEFAULT_BY, warnings=()) -> dict:
+class MixedUnits(ValueError):
+    """One host's records in two units: never summed."""
+
+
+def rollup(records: list, not_yet_priced: dict, by=DEFAULT_BY, warnings=(),
+           hosts_shown=HOSTS) -> dict:
     """{"v": 1, "by": [...], "hosts": {host: section}, "warnings": [...]}."""
     hosts = {}
-    for host in HOSTS:
+    for host in hosts_shown:
         recs = [r for r in records if r["host"] == host]
-        pending = len(not_yet_priced.get(host) or [])
+        pending = len(set(not_yet_priced.get(host) or []))
         units = sorted({r["unit"] for r in recs})
         if not recs:
             hosts[host] = {"unit": None, "total": None, "sessions": 0, "groups": [],
@@ -39,7 +44,7 @@ def rollup(records: list, not_yet_priced: dict, by=DEFAULT_BY, warnings=()) -> d
                            "not_yet_priced": pending}
             continue
         if len(units) > 1:  # never sum across units
-            raise ValueError(f"{host} records mix units {units}")
+            raise MixedUnits(f"gauge spend: {host} records mix units {units}; not summed")
         total = sum(r["amount"] for r in recs)
         groups = defaultdict(lambda: {"amount": 0.0, "calls": 0, "sessions": set()})
         for r in recs:
@@ -96,8 +101,10 @@ def markdown(report: dict) -> str:
             cells += [amount(row["amount"], s["unit"]), _pct(row["share"]), str(row["calls"]),
                       str(row["sessions"])]
             out.append("| " + " | ".join(cells) + " |")
-        out += ["", f"Spec/slice evidence: {_evidence(s['item_sources'])}.",
-                f"Activity evidence: {_evidence(s['activity_sources'])}.", ""]
+        out.append("")
+        if s["item_sources"]:
+            out += [f"Spec/slice evidence: {_evidence(s['item_sources'])}.",
+                    f"Activity evidence: {_evidence(s['activity_sources'])}.", ""]
     if report["warnings"]:
         out += ["## Warnings", ""] + [f"- {w}" for w in report["warnings"]] + [""]
     return "\n".join(out).rstrip("\n") + "\n"

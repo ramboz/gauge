@@ -1,11 +1,12 @@
 """Slice 019-02: `gauge spend` rollup and output."""
 
 import json
+import os
 
 import pytest
 from conftest import ROOT, fixture_setup
 
-from gauge import cli, rollup
+from gauge import cli, rollup, spend
 
 
 def run(capsys, *argv):
@@ -86,18 +87,55 @@ def test_cost_failure_exits_2(tmp_path, monkeypatch, capsys):
     assert code == 2 and out == "" and "GAUGE_COST_PY" in err
 
 
-def test_project_filter_and_host_passthrough(scenario, capsys, tmp_path, monkeypatch):
+def test_project_filter_covers_not_yet_priced(scenario, capsys):
     report = json.loads(run(capsys, "--project", "other/repo", "--json")[1])
     assert all(report["hosts"][h]["total"] is None for h in rollup.HOSTS)
+    assert all(report["hosts"][h]["not_yet_priced"] == 0 for h in rollup.HOSTS)
+    report = json.loads(run(capsys, "--project", "acme/shop", "--json")[1])
+    assert report["hosts"]["claude"]["not_yet_priced"] == 1
+    assert report["hosts"]["claude"]["total"] == 1.5
+
+
+def test_host_and_since_reach_cost_py_and_only_that_host_is_shown(scenario, capsys,
+                                                                  tmp_path):
+    script = os.environ["GAUGE_COST_PY"]
+    log = tmp_path / "argv.txt"
+    with open(script, "a") as f:
+        f.write(f"open({str(log)!r}, 'w').write(' '.join(sys.argv[1:]))\n")
+    report = json.loads(run(capsys, "--host", "claude", "--since", "2026-12-01",
+                            "--json")[1])
+    assert log.read_text() == "--records --since 2026-12-01 --host claude"
+    assert list(report["hosts"]) == ["claude"]
     with pytest.raises(SystemExit):
         cli.main(["spend", "--host", "gemini"])
+
+
+def test_explicit_md_and_warnings_are_shown(scenario, capsys):
+    code, out, _ = run(capsys, "--md")
+    assert code == 0 and "## Claude Code" in out
+    report = json.loads(run(capsys, "--json")[1])
+    for w in report["warnings"]:
+        assert f"- {w}" in out
+
+
+def test_pending_counts_distinct_sessions():
+    unpriced = [{"host": "claude", "session": "a", "project": "x/y"},
+                {"host": "claude", "session": "a", "project": "x/y"},
+                {"host": "codex", "session": "b", "project": None}]
+    assert spend.pending(unpriced) == {"claude": ["a"], "codex": ["b"]}
+    assert spend.pending(unpriced, "x/y") == {"claude": ["a"]}
 
 
 def test_cross_unit_records_are_never_summed():
     recs = [{"host": "claude", "unit": "usd", "amount": 1, "session": "a"},
             {"host": "claude", "unit": "tokens", "amount": 1, "session": "b"}]
-    with pytest.raises(ValueError):
+    with pytest.raises(rollup.MixedUnits):
         rollup.rollup(recs, {}, ["host"])
+
+
+def test_main_agent_groups_as_main_not_unattributed(scenario, capsys):
+    report = json.loads(run(capsys, "--by", "agent", "--json")[1])
+    assert set(groups(report, "claude")) == {("main",), ("jig:reviewer",)}
 
 
 def test_readme_documents_the_json_shape():

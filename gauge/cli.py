@@ -28,7 +28,13 @@ def run_spend(args) -> int:
     records = got["records"]
     if args.project:
         records = [r for r in records if r.get("project") == args.project]
-    report = rollup.rollup(records, got["not_yet_priced"], by, got["warnings"])
+    pending = spend.pending(got["unpriced"], args.project)
+    shown = (args.host,) if args.host else rollup.HOSTS
+    try:
+        report = rollup.rollup(records, pending, by, got["warnings"], shown)
+    except rollup.MixedUnits as e:
+        print(e, file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(report, indent=1, sort_keys=False))
     else:
