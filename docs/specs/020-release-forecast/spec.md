@@ -54,7 +54,7 @@ are `done`.
 - [020-02: Forecast tiers and RAG](slice-02-forecast.md)
 - [020-03: Attention queue](slice-03-attention.md)
 - [020-04: `gauge status` output](slice-04-status.md)
-- [020-05: Pace that adding scope doesn't slow down](slice-05-scope-stable-pace.md) (draft, added 2026-12-18)
+- [020-05: Pace that adding scope doesn't slow down](slice-05-scope-stable-pace.md) (added 2026-12-18)
 
 ## Deviation log
 
@@ -70,3 +70,6 @@ are `done`.
     rather than red.
   - The history gate counts only points that had slices.
   - The projected finish rounds up to whole days.
+- **020-05 AC 5:** markdown shows `, scope +N` only when the change is not zero, while
+  `--json` always carries `scope_change`. When a release's history starts at 0/0,
+  `scope_change` counts from that first point, so every slice shows as added.
