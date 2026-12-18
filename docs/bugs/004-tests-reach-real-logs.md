@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 ---
 
 # 004: A test fetches cost.py and can read the developer's real host logs
@@ -34,8 +34,11 @@ Every test runs with:
   empty temp folders;
 - `XDG_CACHE_HOME` and `HOME` in a temp folder;
 - network fetches blocked;
-- `GAUGE_COST_PY` and `GAUGE_JIG` pointed at stubs, unless the run configures real ones,
-  as the opt-in real-tool tests do.
+- `GAUGE_COST_PY` pointed at a stub, unless the run configures a real one, as the
+  opt-in real-tool test does.
+
+`GAUGE_JIG` is left as the run sets it. A `jig` found on `PATH` only reads the
+synthetic fixture repo, which touches neither host logs nor the network.
 
 A test can still set its own values.
 
