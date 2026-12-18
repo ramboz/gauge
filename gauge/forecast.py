@@ -7,6 +7,7 @@ pace (tier 3). Unknown never reads as healthy (ADR-0012, ADR-0018).
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime, timedelta, timezone
 
 PACE_DAYS = 14
@@ -39,9 +40,11 @@ def _pace(series: list, today: date):
     now, then = _at(series, end), _at(series, start)
     if then is not None and now is not None:
         return (now - then) / PACE_DAYS
-    first = series[0]
+    first = next((p for p in series if p["total"]), None)  # skip leading 0/0 points
+    if first is None or now is None:
+        return None
     days = (end - _when(first["at"])).total_seconds() / 86400
-    if now is None or _progress(first) is None or days <= 0:
+    if days <= 0:
         return None
     return (now - _progress(first)) / days
 
@@ -60,8 +63,8 @@ def forecast(series: list, deadline, appetite_window, today: date, status=None) 
         return _result("closed", status)
     if not series or not series[-1]["total"]:
         return _result("unknown", "no-slices")
-    spaced = {_when(p["at"]).date() for p in series}
-    if len(series) < 2 or (max(spaced) - min(spaced)).days < 1:
+    times = [_when(p["at"]) for p in series]
+    if len(series) < 2 or max(times) - min(times) < timedelta(days=1):
         return _result("unknown", "insufficient-history")
     deadline, window = _date(deadline), _date(appetite_window)
     pace = _pace(series, today)
@@ -73,9 +76,11 @@ def forecast(series: list, deadline, appetite_window, today: date, status=None) 
             return _result("on_track", "complete")
         if today > deadline:
             return _result("at_risk", "deadline-passed")
-        if not pace or pace <= 0:
+        if pace is None:
+            return _result("unknown", "insufficient-history")
+        if pace <= 0:
             return _result("at_risk", "no-pace")
-        finish = today + timedelta(days=(1 - progress) / pace)
+        finish = today + timedelta(days=math.ceil((1 - progress) / pace))  # conservative
         return _result("on_track" if finish <= deadline else "at_risk", "pace")
     if isinstance(window, date):
         if today <= window:

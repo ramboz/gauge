@@ -12,7 +12,9 @@ def s(*points):
             for d, done, total in points]
 
 
-HALF = s((1, 0, 10), (11, 5, 10))         # 5 of 10 in 10 days: 0.05/day, pace window 14d
+# 5 of 10 since Dec 1, 10:00; the pace runs to the end of `today` (Dec 11): about
+# 0.047/day, so the other half takes 10.6 days, rounded up to 11: Dec 22.
+HALF = s((1, 0, 10), (11, 5, 10))
 FLAT = s((1, 2, 10), (2, 2, 10))
 DONE = s((1, 5, 10), (11, 10, 10))
 TODAY = date(2026, 12, 11)
@@ -29,10 +31,15 @@ CASES = [
     ("same day", [{"at": "2026-12-01T10:00:00Z", "done": 0, "total": 2},
                   {"at": "2026-12-01T18:00:00Z", "done": 1, "total": 2}],
      "2027-01-01", None, TODAY, None, "unknown", "insufficient-history"),
-    # tier 1: deadline. HALF needs 10 more days at 0.05/day -> 2026-12-21
+    ("across midnight, under a day", [{"at": "2026-12-01T23:00:00Z", "done": 0, "total": 2},
+                                      {"at": "2026-12-02T01:00:00Z", "done": 1, "total": 2}],
+     "2027-01-01", None, TODAY, None, "unknown", "insufficient-history"),
+    ("leading 0/0 is skipped", s((1, 0, 0), (2, 0, 4), (6, 2, 4), (11, 3, 4)), "2027-01-31",
+     None, TODAY, None, "on_track", "pace"),
+    # tier 1: deadline. HALF finishes on 2026-12-22 (see HALF)
     ("on track", HALF, "2026-12-25", None, TODAY, None, "on_track", "pace"),
-    ("finishes on the deadline", HALF, "2026-12-21", None, TODAY, None, "on_track", "pace"),
-    ("one day short", HALF, "2026-12-20", None, TODAY, None, "at_risk", "pace"),
+    ("finishes on the deadline", HALF, "2026-12-22", None, TODAY, None, "on_track", "pace"),
+    ("one day short", HALF, "2026-12-21", None, TODAY, None, "at_risk", "pace"),
     ("on the deadline day, open", HALF, "2026-12-11", None, TODAY, None, "at_risk", "pace"),
     ("deadline passed", HALF, "2026-12-10", None, TODAY, None, "at_risk", "deadline-passed"),
     ("no pace", FLAT, "2027-01-01", None, date(2026, 12, 3), None, "at_risk", "no-pace"),
@@ -72,3 +79,15 @@ def test_pace_uses_the_last_14_days_when_the_series_covers_them():
     assert forecast(old, "2027-01-11", None, date(2026, 12, 28))["forecast"] == "on_track"
     assert forecast(old, "2027-01-09", None, date(2026, 12, 28))["forecast"] == "at_risk"
 
+
+
+def test_tier_3_without_a_computable_pace_is_target_unknown():
+    zero_then_some = [{"at": "2026-12-01T10:00:00Z", "done": 0, "total": 0},
+                      {"at": "2026-12-05T10:00:00Z", "done": 0, "total": 0},
+                      {"at": "2026-12-11T10:00:00Z", "done": 1, "total": 2}]
+    got = forecast(zero_then_some[:2] + [dict(zero_then_some[2], at="2026-12-30T10:00:00Z")],
+                   None, None, date(2026, 12, 11))
+    assert (got["forecast"], got["reason"]) == ("unknown", "target-unknown")
+    got = forecast(zero_then_some[:2] + [dict(zero_then_some[2], at="2026-12-30T10:00:00Z")],
+                   "2027-01-31", None, date(2026, 12, 11))
+    assert (got["forecast"], got["reason"]) == ("unknown", "insufficient-history")
