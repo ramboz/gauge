@@ -105,6 +105,7 @@ warning.
 {"v": 1,
  "projects": [{"id": "acme/shop", "specs": 2, "slices": 2,
                "spend": {"claude": {"unit": "usd", "amount": 1.5}},
+               "not_yet_priced": {"claude": 1},
                "releases": [{"slug": "checkout-v2", "title": "Checkout v2",
                              "status": "committed", "plan": true,
                              "progress": {"done": 1, "total": 2, "pct": 50},
@@ -117,7 +118,21 @@ warning.
 ```
 
 A project without plans also carries `"forecast": {"forecast": "unknown", "reason":
-"no-release-plan", "rag": "gray"}`. Spend is `null` when it can't be read.
+"no-release-plan", "rag": "gray"}`. Spend and `not_yet_priced` are `null` when spend
+can't be read.
+
+## Install on a host
+
+gauge ships as a plugin for Claude Code, Codex and GitHub Copilot CLI. Each plugin holds
+the `gauge` CLI and a `gauge` skill, which runs the CLI and shows its tables in the chat.
+The packages under `hosts/` are generated from `gauge/` and `skills/gauge/` by
+`python3 scripts/build_host_packages.py`; never edit `hosts/` by hand.
+
+- Claude Code: `claude plugin marketplace add ramboz/gauge`, then
+  `claude plugin install gauge@gauge`.
+- Copilot CLI: `copilot plugin marketplace add ramboz/gauge`, then
+  `copilot plugin install gauge@gauge`.
+- Codex: `codex plugin marketplace add ramboz/gauge`, then `codex plugin add gauge@gauge`.
 
 ## Read more
 

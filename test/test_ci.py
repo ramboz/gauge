@@ -36,13 +36,16 @@ def test_ci_runs_on_prs_and_main_pushes_on_both_pythons():
     assert 'python-version: ["3.9", "3.12"]' in ci
     assert "fail-fast: false" in ci
     run = steps_run(ci)
-    for command in ("python3 -m pytest", f"pipx run --spec {HOPPER_RUFF} ruff check ."):
+    for command in ("python3 -m pytest", f"pipx run --spec {HOPPER_RUFF} ruff check .",
+                    "python3 scripts/validate_manifests.py",
+                    "python3 scripts/build_host_packages.py --check"):
         assert any(r.startswith(command) for r in run), (command, run)
     assert "continue-on-error" not in ci and "|| true" not in ci
 
 
 def test_code_parses_as_python_39():
-    files = sorted([*ROOT.glob("gauge/*.py"), *ROOT.glob("test/*.py"), ROOT / "bin" / "gauge"])
+    files = sorted([*ROOT.glob("gauge/*.py"), *ROOT.glob("test/*.py"), *ROOT.glob("scripts/*.py"),
+                    ROOT / "bin" / "gauge"])
     assert files
     for path in files:
         ast.parse(path.read_text(), str(path), feature_version=(3, 9))
@@ -88,5 +91,6 @@ def test_codeowners_cover_the_gate_files():
     rules = {line.split()[0]: line.split()[1:] for line in owners
              if line.strip() and not line.startswith("#")}
     for path in ("/.github/workflows/", "/.github/CODEOWNERS", "/.claude/settings.json",
-                 "/docs/conventions.md"):
+                 "/docs/conventions.md", "/.github/plugin/", "/.claude-plugin/",
+                 "/.codex-plugin/", "/.agents/", "/scripts/"):
         assert rules.get(path) == ["@ramboz"], path

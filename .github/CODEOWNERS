@@ -7,3 +7,9 @@
 /.claude/settings.json   @ramboz
 /docs/conventions.md     @ramboz
 /.jig/secret-allow       @ramboz
+# install surfaces (spec 021)
+/.github/plugin/         @ramboz
+/.claude-plugin/         @ramboz
+/.codex-plugin/          @ramboz
+/.agents/                @ramboz
+/scripts/                @ramboz

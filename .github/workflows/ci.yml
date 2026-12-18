@@ -1,8 +1,7 @@
 name: CI
 
-# Slice 017-03, copied from hopper main (6df464c): tests on the 3.9 floor and 3.12 and a
-# pinned ruff. Manifest validation and the host-package drift guard join in slice
-# 021-01. Pushes to v1-poc also run it while v1 is built there. `on:` is quoted to dodge
+# Slice 017-03, copied from hopper main (6df464c): tests on the 3.9 floor and 3.12, a
+# pinned ruff, and (slice 021-01) manifest validation and the host-package drift guard. Pushes to v1-poc also run it while v1 is built there. `on:` is quoted to dodge
 # YAML 1.1's truthy `on`.
 
 "on":
@@ -35,5 +34,11 @@ jobs:
       - name: Run test suite
         run: python3 -m pytest -q
 
+      - name: Validate manifests
+        run: python3 scripts/validate_manifests.py
+
       - name: Code-health floor
         run: pipx run --spec ruff==0.15.17 ruff check .
+
+      - name: Host-package drift guard
+        run: python3 scripts/build_host_packages.py --check

@@ -139,3 +139,18 @@ def test_closed_releases_stay_out_of_the_attention_queue(tmp_path, monkeypatch, 
     assert {r["slug"]: r["forecast"] for r in got["projects"][0]["releases"]} == {
         "gone": "closed", "live": "unknown", "old": "closed"}
     assert [a["release"] for a in got["attention"]] == ["live"]
+
+
+def test_unpriced_sessions_show_per_project_and_warnings_are_prefixed_once(scenario, capsys):
+    got = report(capsys)
+    [p] = got["projects"]
+    assert p["not_yet_priced"] == {"claude": 1}
+    assert len(got["warnings"]) == len(set(got["warnings"]))
+    assert all(w.startswith(("acme/shop: ", "jig:", "spend:")) for w in got["warnings"])
+    assert "sessions not yet priced: claude 1" in run(capsys)[1]
+
+
+def test_an_unknown_project_is_warned_about(scenario, capsys):
+    got = report(capsys, "--project", "nobody/here")
+    assert got["projects"] == [] and got["warnings"] == [
+        "status: project nobody/here is not in the registry"]

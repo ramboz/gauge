@@ -24,12 +24,13 @@ def _newest_reviews(trailers: dict) -> dict:
 
 
 def _spend(warnings: list, since=None):
-    """(project -> release -> host -> {unit, amount}, project -> host -> {...}) or Nones."""
+    """(project -> release -> host -> {unit, amount}, project -> host -> {...},
+    unpriced lines) or Nones."""
     try:
         got = spend.collect(since=since)
     except cost.CostError as e:
         warnings.append(f"{e}; spend shown as unknown")
-        return None, None
+        return None, None, None
     warnings.extend(got["warnings"])
     by_release = defaultdict(lambda: defaultdict(dict))
     by_project = defaultdict(dict)
@@ -38,17 +39,19 @@ def _spend(warnings: list, since=None):
                        by_project[r["project"]]):
             cell = bucket.setdefault(r["host"], {"unit": r["unit"], "amount": 0.0})
             cell["amount"] = round(cell["amount"] + r["amount"], 10)
-    return by_release, by_project
+    return by_release, by_project, got["unpriced"]
 
 
 def build(project=None, history_days=120, today=None, since=None) -> dict:
     """{"v": 1, "projects", "attention", "warnings"}. Raises RegistryError."""
     projects = registry.load()
+    warnings: list = []
     if project:
         projects = [p for p in projects if p["id"] == project]
+        if not projects:
+            warnings.append(f"status: project {project} is not in the registry")
     today = today or datetime.now(timezone.utc).date()
-    warnings: list = []
-    spend_rel, spend_proj = _spend(warnings, since) if projects else ({}, {})
+    spend_rel, spend_proj, unpriced = _spend(warnings, since) if projects else ({}, {}, [])
     out, queue_in = [], []
     for p in projects:
         path = p["path"]
@@ -59,8 +62,8 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
         sv, hp = servo.read(path), hopper.read(path, remote=False)
         reviews = _newest_reviews(jig.trailers(path))
         dangling = shaper.dangling(j["specs"], sh["releases"])
-        warnings += j["warnings"] + sh["warnings"] + hist["warnings"] + sv["warnings"] \
-            + hp["warnings"] + [f"{p['id']}: {w}" for w in dangling]
+        warnings += [f"{p['id']}: {w}" for w in j["warnings"] + sh["warnings"]
+                     + hist["warnings"] + sv["warnings"] + hp["warnings"] + dangling]
         plans = {r["slug"]: r for r in sh["releases"]}
         linked = sorted({s["release"] for s in j["specs"] if s["release"]} - set(plans))
         releases = []
@@ -86,13 +89,15 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
                                  "dangling": not plan, "passes": hp["passes"]})
         entry = {"id": p["id"], "releases": releases,
                  "specs": len(j["specs"]), "slices": len(j["slices"]),
-                 "spend": None if spend_proj is None else spend_proj.get(p["id"], {})}
+                 "spend": None if spend_proj is None else spend_proj.get(p["id"], {}),
+                 "not_yet_priced": None if unpriced is None else
+                 {h: len(s) for h, s in spend.pending(unpriced, p["id"]).items()}}
         if not plans:
             entry["forecast"] = {"forecast": "unknown", "reason": "no-release-plan",
                                  "rag": RAG["unknown"]}
         out.append(entry)
     return {"v": 1, "projects": out, "attention": attention.queue(queue_in, today),
-            "warnings": warnings}
+            "warnings": list(dict.fromkeys(warnings))}
 
 
 def _money(cells) -> str:
@@ -122,7 +127,9 @@ def markdown(report: dict) -> str:
                            f"{pr['done']}/{pr['total']}{pct} | {fc} | {r['rag'] or '—'} | "
                            f"{_money(r['spend'])} |")
             out.append("")
-        out += [f"Project spend: {_money(p['spend'])}.", ""]
+        pending = ", ".join(f"{h} {n}" for h, n in sorted((p["not_yet_priced"] or {}).items()))
+        out += [f"Project spend: {_money(p['spend'])}"
+                + (f"; sessions not yet priced: {pending}" if pending else "") + ".", ""]
     out += ["## Attention", ""]
     if not report["attention"]:
         out.append("Nothing open.")
