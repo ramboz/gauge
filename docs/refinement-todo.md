@@ -24,14 +24,17 @@ the whole branch, record its trailer, and check that `jig check --pr` passes.
 ### ~~Bump the cost.py pin to the jig merge commit~~ (done 2026-12-18)
 
 `gauge/cost.py` now pins jig `v3-poc` at 00f9126, the merge of jig PR #289. The file is
-byte-identical to the earlier pin. `.claude/settings.json` and `jig-check.yml` stay on
-`v3.0.0-beta.10` until jig cuts the next beta.
+byte-identical to the earlier pin. (`.claude/settings.json` and `jig-check.yml` later
+moved to jig fb6e1cb; see below.)
 
 ### Move the jig pins to the next tag
 
 `.claude/settings.json`, `jig-check.yml` and the Copilot and Codex commands in AGENTS.md
 pin jig `v3-poc` at fb6e1cb, the merge of jig PR #298 (spec 146). gauge's bug-fix proofs
 need spec 146 to pass `jig check --pr` against `main`, and no tag includes it yet.
+jig's Claude marketplace entry at that commit still installs the beta.10 plugin
+(`git-subdir` with `ref: v3.0.0-beta.10`), so Claude Code users keep the old checker
+until the tag. CI fetches the checker straight from fb6e1cb.
 
 **Trigger:** jig tags a release that contains fb6e1cb. Move all three pins (and the two
 tests that pin them) to that tag in one commit.

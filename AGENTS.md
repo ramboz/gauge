@@ -21,7 +21,9 @@ jig is installed as a plugin, never copied into this repo (ADR-0023).
 
 - **Claude Code:** `.claude/settings.json` declares the `jig-v3` marketplace, pinned to a
   release tag, and enables `jig-v3@jig-v3`. Until jig tags spec 146, the pin is a `v3-poc`
-  commit instead.
+  commit instead. jig's Claude marketplace entry still installs the beta.10 plugin from
+  that commit, so under Claude Code `jig check --pr` against `main` fails on gauge's bug
+  proofs until the tag lands. CI, Copilot and Codex get spec 146.
   1. Trust the folder when asked.
   2. Install the plugin once per clone:
      `claude plugin install jig-v3@jig-v3 --scope project`.
@@ -49,9 +51,9 @@ The workflow:
    say a turn is done.
 5. Only the owner moves a spec or slice from `draft` to `ready`.
 
-When upgrading jig, bump the marketplace `ref` in `.claude/settings.json` and `JIG_REF`
-in `.github/workflows/jig-check.yml` together. The `cost.py` pin in `gauge/cost.py`
-(commit and SHA-256) moves on its own.
+When upgrading jig, bump the marketplace `ref` in `.claude/settings.json`, `JIG_REF`
+in `.github/workflows/jig-check.yml` and the Copilot and Codex commands above together.
+The `cost.py` pin in `gauge/cost.py` (commit and SHA-256) moves on its own.
 
 ## Stack
 
