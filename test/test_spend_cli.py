@@ -4,7 +4,7 @@ import json
 import os
 
 import pytest
-from conftest import ROOT, fixture_setup
+from conftest import FIXTURES, ROOT, fixture_setup
 
 from gauge import cli, rollup, spend
 
@@ -114,6 +114,7 @@ def test_explicit_md_and_warnings_are_shown(scenario, capsys):
     code, out, _ = run(capsys, "--md")
     assert code == 0 and "## Claude Code" in out
     report = json.loads(run(capsys, "--json")[1])
+    assert report["warnings"]
     for w in report["warnings"]:
         assert f"- {w}" in out
 
@@ -143,3 +144,35 @@ def test_readme_documents_the_json_shape():
     for needle in ('"hosts"', '"groups"', '"item_sources"', '"not_yet_priced"',
                    "gauge spend"):
         assert needle in text, needle
+
+
+def test_a_remainder_with_no_agent_is_unattributed_not_main(tmp_path, monkeypatch, capsys):
+    rec = json.loads((FIXTURES / "cost-records.jsonl").read_text().split("\n")[0])
+    rem = dict(rec, priced="remainder", agent=None, amount=0.5, session="r1")
+    fixture_setup(tmp_path, monkeypatch, [rec, rem])
+    report = json.loads(run(capsys, "--by", "agent", "--json")[1])
+    assert {k: g["amount"] for k, g in groups(report, "claude").items()} == {
+        ("main",): rec["amount"], ("unattributed",): 0.5}
+
+
+def test_a_failing_cost_py_exits_2_through_the_command(tmp_path, monkeypatch, capsys):
+    fixture_setup(tmp_path, monkeypatch)
+    bad = tmp_path / "bad.py"
+    bad.write_text("import sys\nsys.stderr.write('boom\\n')\nsys.exit(3)\n")
+    monkeypatch.setenv("GAUGE_COST_PY", str(bad))
+    code, out, err = run(capsys)
+    assert code == 2 and out == "" and "boom" in err
+
+
+def test_mixed_units_exit_2_through_the_command(tmp_path, monkeypatch, capsys):
+    rec = json.loads((FIXTURES / "cost-records.jsonl").read_text().split("\n")[0])
+    fixture_setup(tmp_path, monkeypatch, [rec, dict(rec, unit="tokens", session="z")])
+    code, out, err = run(capsys)
+    assert code == 2 and out == "" and "mix units" in err
+
+
+def test_pipes_in_values_are_escaped_in_markdown(tmp_path, monkeypatch, capsys):
+    rec = json.loads((FIXTURES / "cost-records.jsonl").read_text().split("\n")[0])
+    fixture_setup(tmp_path, monkeypatch, [dict(rec, model="a|b")])
+    out = run(capsys, "--by", "model")[1]
+    assert "| a\\|b | $" in out

@@ -129,7 +129,8 @@ def normalize(rec: dict) -> dict:
 
 
 def run(since=None, host=None, timeout=600) -> dict:
-    """{"records", "not_yet_priced": {host: [session]}, "warnings"}. Raises CostError."""
+    """{"records", "not_yet_priced": {host: [session]}, "unpriced": [unpriced lines],
+    "warnings"}. Raises CostError."""
     script = locate()
     cmd = [sys.executable, "-I", str(script), "--records"]
     if since:

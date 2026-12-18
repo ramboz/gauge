@@ -65,8 +65,10 @@ spend by project, activity, release, spec and slice, with no silent guesses.
   run id. A servo run started by hand keeps its run id and slice, but its guessed
   activity stays a guess. When a run's goal is not a slice, the slice falls back to that
   launched pass's slice.
-- **019-02 AC 3:** a null `agent` groups as `main`, not `unattributed`. jig's cost.py
-  uses null to mean the main agent, which is known, not missing.
+- **019-02 AC 3:** a null `agent` groups as `main`, not `unattributed`, because jig's
+  cost.py uses null to mean the main agent, which is known, not missing. The exception is
+  a remainder record (`priced: remainder`, spend the host counted but never itemised).
+  There a null agent means not itemised, so it reads `unattributed`.
 - **019-02 AC 5:** the JSON object also carries `by`, the dimensions it was grouped by.
   `--host` limits the report to that host rather than showing the others as "no spend
   found".

@@ -38,7 +38,8 @@ Codex in tokens. Units are never added together.
 
 - A dimension with no value shows as `unattributed`.
 - A session the host hasn't priced yet is counted in `not_yet_priced`, never as zero.
-- `agent` reads `main` for the main agent.
+- `agent` reads `main` for the main agent. Spend the host never itemised reads
+  `unattributed`.
 - A host with no spend has `total: null` and the text "no spend found".
 
 `--json` prints one object, the contract for other tools:

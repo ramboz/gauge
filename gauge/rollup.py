@@ -14,8 +14,8 @@ UNATTRIBUTED = "unattributed"
 
 def value(rec: dict, dim: str) -> str:
     raw = (rec.get("at") or "")[:7] or None if dim == "month" else rec.get(dim)
-    if dim == "agent" and raw is None:
-        return "main"
+    if dim == "agent" and raw is None and rec.get("priced") != "remainder":
+        return "main"  # cost.py: null agent is the main agent, except on a remainder
     return raw if isinstance(raw, str) and raw else UNATTRIBUTED
 
 
@@ -97,7 +97,7 @@ def markdown(report: dict) -> str:
                 "| " + " | ".join(by) + " | amount | share | calls | sessions |",
                 "|" + "---|" * (len(by) + 4)]
         for row in s["groups"]:
-            cells = [row["key"][d] for d in by]
+            cells = [row["key"][d].replace("|", "\\|") for d in by]
             cells += [amount(row["amount"], s["unit"]), _pct(row["share"]), str(row["calls"]),
                       str(row["sessions"])]
             out.append("| " + " | ".join(cells) + " |")

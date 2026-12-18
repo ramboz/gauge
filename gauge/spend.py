@@ -70,7 +70,8 @@ def join(rec: dict, projects: list, releases: dict, runs: dict) -> dict:
 
 
 def collect(since=None, host=None) -> dict:
-    """{"records", "not_yet_priced", "warnings"}. Raises RegistryError or CostError."""
+    """{"records", "not_yet_priced", "unpriced": [{host, session, project}], "warnings"}.
+    Raises RegistryError or CostError."""
     projects = registry.load()
     got = cost.run(since=since, host=host)
     warnings = list(got["warnings"])
