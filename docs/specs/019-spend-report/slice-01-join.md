@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 019-01: Join and attribution precedence

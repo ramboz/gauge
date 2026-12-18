@@ -55,3 +55,13 @@ spend by project, activity, release, spec and slice, with no silent guesses.
 
 - [019-01: Join and attribution precedence](slice-01-join.md)
 - [019-02: `gauge spend` rollup and output](slice-02-rollup.md)
+
+## Deviation log
+
+- **019-01 AC 3:** the claim branch also applies when a record does have a run id, but
+  the run gives no slice. This follows ADR-0022's order: when the run gives no slice,
+  branch is the next evidence.
+- **019-01 AC 6:** "hopper-launched" means a hopper pass with outcome `launched` for that
+  run id. A servo run started by hand keeps its run id and slice, but its guessed
+  activity stays a guess. When a run's goal is not a slice, the slice falls back to that
+  launched pass's slice.
