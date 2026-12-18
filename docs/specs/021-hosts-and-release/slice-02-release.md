@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 021-02: Release with release-please and per-host zips

@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 release: gauge-v1
 ---
 
