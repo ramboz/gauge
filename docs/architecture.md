@@ -64,7 +64,9 @@ request text, then none. Release is set only through the spec's `release:`.
   it and gauge completes it. Unpriced sessions come as separate `kind: unpriced` lines.
 - `jig status --json` version 1 (jig spec 139).
 - servo's ledger lines (`launch`, `observe`, `settle`) and gate-log lines.
-- hopper's pass record (hopper 001-03, still a proposal; gauge reads it tolerantly).
+- hopper's pass record (hopper 001-03; the `started` line, `publish` and `pr` come from
+  001-04, still a draft). gauge reads it tolerantly, and counts a `started` line and its
+  later line as one pass.
 - The registry: `{"version": 1, "projects": [{"id", "path", "deadline"?, "appetiteWindow"?}]}`.
 
 ## Trust boundaries

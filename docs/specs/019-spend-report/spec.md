@@ -64,7 +64,8 @@ spend by project, activity, release, spec and slice, with no silent guesses.
 - **019-01 AC 6:** "hopper-launched" means a hopper pass with outcome `launched` for that
   run id. A servo run started by hand keeps its run id and slice, but its guessed
   activity stays a guess. When a run's goal is not a slice, the slice falls back to that
-  launched pass's slice.
+  launched pass's slice. Since 018-07, a pass with only a `started` line (still running
+  or killed) counts as hopper-launched too.
 - **019-02 AC 3:** a null `agent` groups as `main`, not `unattributed`, because jig's
   cost.py uses null to mean the main agent, which is known, not missing. The exception is
   a remainder record (`priced: remainder`, spend the host counted but never itemised).

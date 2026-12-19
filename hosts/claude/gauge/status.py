@@ -61,9 +61,8 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
                                            tzinfo=timezone.utc))
         sv, hp = servo.read(path), hopper.read(path, remote=False)
         reviews = _newest_reviews(jig.trailers(path))
-        # tie a run to its slice as the spend join does: its goal, else the launched pass
-        launched = {x["run_id"]: x["slice"] for x in hp["passes"]
-                    if x.get("run_id") and x.get("outcome") == "launched"}
+        # tie a run to its slice as the spend join does: its goal, else hopper's pass
+        launched = hopper.launched(hp["passes"])
         runs = [dict(r, goal=r["goal"] if spend.SLICE.fullmatch(str(r.get("goal") or ""))
                      else launched.get(r["run_id"], r.get("goal")))
                 for r in sv["runs"].values()]
