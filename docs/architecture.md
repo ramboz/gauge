@@ -85,7 +85,7 @@ request text, then none. Release is set only through the spec's `release:`.
   repositories built inside the tests.
 - Fake `jig` and `cost.py` commands stand in for the real ones; tests run the real ones
   only when they are configured.
-- CI runs the tests on Python 3.9 and 3.12, plus ruff, `jig lint` and `jig check --pr`.
+- CI runs the tests on Python 3.9 and 3.12, plus ruff, `jig lint` and `jig check --pr --strict`.
 
 ## Packaging
 

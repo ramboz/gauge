@@ -71,7 +71,7 @@ def test_jig_check_fetches_a_pinned_checker_not_the_pr_head():
     assert "repository: ${{ env.JIG_REPO }}" in wf and "ref: ${{ env.JIG_REF }}" in wf
     run = steps_run(wf)
     assert 'python3 "$JIG" lint' in run
-    assert 'python3 "$JIG" check --pr' in run
+    assert 'python3 "$JIG" check --pr --strict' in run  # gaps fail, not warn (jig spec 152)
 
 
 def test_jig_ref_matches_the_plugin_pin():

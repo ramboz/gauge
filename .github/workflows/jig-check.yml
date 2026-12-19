@@ -50,7 +50,9 @@ jobs:
       # could rewrite .jig-tool; nothing from the checker checkout runs after that.
       - name: jig lint
         run: python3 "$JIG" lint
+      # --strict: any gap fails the job, such as a missing review or a test command that
+      # could not run (TEETH_ENV). Without it, jig (spec 152) only warns about those.
       - name: jig check --pr
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: python3 "$JIG" check --pr
+        run: python3 "$JIG" check --pr --strict
