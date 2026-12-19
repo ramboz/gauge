@@ -28,9 +28,9 @@ jig is installed as a plugin, never copied into this repo (ADR-0023).
   Cloud sessions ignore marketplaces that a repo declares. Add the plugin to your
   claude.ai account instead.
 - **GitHub Copilot CLI:**
-  `copilot plugin marketplace add ramboz/jig#v3.0.0-beta.12`, then
+  `copilot plugin marketplace add ramboz/jig#v3.0.0-beta.13`, then
   `copilot plugin install jig-v3@jig-v3`.
-- **Codex:** `codex plugin marketplace add ramboz/jig#v3.0.0-beta.12`, then
+- **Codex:** `codex plugin marketplace add ramboz/jig#v3.0.0-beta.13`, then
   `codex plugin add jig-v3@jig-v3`.
 
 Run `jig where` once to print the exact `jig` command path for your host.

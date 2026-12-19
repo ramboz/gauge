@@ -20,8 +20,8 @@ HOPPER_ACTIONS = {
     "googleapis/release-please-action": {"v4"},
 }
 HOPPER_RUFF = "ruff==0.15.17"
-JIG_REF = "0e083e089d4c5b48b396dfac7ca62684c3526b97"  # tag v3.0.0-beta.12
-JIG_TAG = "v3.0.0-beta.12"
+JIG_REF = "2178b1e624a5af34212bd06aeab6e5391b7fbe6b"  # tag v3.0.0-beta.13
+JIG_TAG = "v3.0.0-beta.13"
 
 
 def text(name):
