@@ -31,8 +31,8 @@ language decision is still open.
 
 `repo/.hopper/passes.jsonl` follows hopper's pass record: slice 001-03 (`v`, `at`, `slice`,
 `host`, `outcome`, `reasons`, `branch`, `run_id`, `command`, `exit`) plus the `started`
-line, `publish` and `pr` from 001-04, still a draft. It holds 2 passes in 3 lines: the launched pass wrote a
-`started` line and then a `launched` line with the same run id.
+line, `publish` and `pr` from 001-04, still a draft. It holds 2 passes in 3 lines: the
+launched pass wrote a `started` line and then a `launched` line with the same run id.
 
 `cost-records.jsonl` is what jig's `cost.py --records` printed for these host logs at the
 commit pinned in `gauge/cost.py` (8 spend records and 1 unpriced line). The 018-06 tests

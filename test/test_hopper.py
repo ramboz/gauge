@@ -10,6 +10,10 @@ REPO = FIXTURES / "repo"
 
 
 def test_fixture_passes_summary():
+    lines = (REPO / ".hopper/passes.jsonl").read_text().splitlines()
+    assert [json.loads(x)["outcome"] for x in lines] == ["started", "launched",
+                                                         "claimed-elsewhere"]
+    assert not any("verdict" in json.loads(x) for x in lines)
     got = hopper.read(REPO, remote=False)
     assert got["summary"] == {"passes": 2,
                               "outcomes": {"claimed-elsewhere": 1, "launched": 1}}
