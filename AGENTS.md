@@ -54,7 +54,8 @@ The `cost.py` pin in `gauge/cost.py` (commit and SHA-256) moves on its own.
 
 ## Stack
 
-- Python 3.9+, standard library only (ADR-0020). CI (slice 017-03) runs 3.9 and 3.12.
+- Python 3.9+, standard library only (ADR-0020). CI (slice 017-03) runs 3.9 and 3.12, and
+  `jig check --pr --strict`: an unreviewed slice or an unproven bug fix fails the PR.
 - Tests with pytest under `test/`.
 - ruff, configured in `ruff.toml`.
 - The package is `gauge/`; the CLI is `python3 -m gauge` or `bin/gauge`.

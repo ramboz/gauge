@@ -40,7 +40,7 @@ Since jig beta.12 (spec 152), `jig check --pr` fails only on a committed secret,
 test or review claim, or a missing base. Other gaps, such as a missing review or
 `TEETH_ENV`, are warnings in the job summary. gauge's `jig-check.yml` ran it without
 `--strict`, so an unreviewed slice no longer failed CI. jig advises `--strict` for repos
-whose PRs come from unattended agents. The owner chose `--strict`: any gap fails the job.
+whose PRs come from unattended agents. The owner chose it on 2026-12-19 ("Use strict in CI"): any gap fails the job.
 
 ### Drop `release-as` after the first release
 
