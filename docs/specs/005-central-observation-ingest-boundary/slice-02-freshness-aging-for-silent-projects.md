@@ -1,10 +1,12 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [adr-0006, adr-0008, 005-01]
 last_verified: 2026-08-03
 frame_review: true
 arch_review: true
 ---
+
+> jig v3 adoption (slice 017-02): v2 status: `DEFERRED`. jig v3 has no such status, so it reads `draft`.
 
 ## Slice 005-02 — Freshness aging for silent projects
 

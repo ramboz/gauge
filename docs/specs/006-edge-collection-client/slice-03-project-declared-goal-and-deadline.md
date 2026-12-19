@@ -1,9 +1,11 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [adr-0003, 006-02]
 last_verified: 2026-08-03
 frame_review: true
 ---
+
+> jig v3 adoption (slice 017-02): v2 status: `DEFERRED`. jig v3 has no such status, so it reads `draft`.
 
 ## Slice 006-03 — Project-declared goal and deadline
 

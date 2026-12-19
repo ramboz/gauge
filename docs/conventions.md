@@ -1,41 +1,80 @@
-> Status: Draft (wizard-generated)
->
-> **Changes to this file require explicit human approval.**
-> Set `JIG_CONVENTIONS_APPROVED=1` in your shell session before editing, or the
-> spec-gate hook will block the edit.
+# Conventions
 
-# Conventions: project-dashboard
+> **Changes to this file require the owner's explicit approval.** This version was
+> rewritten for gauge v1 (Python, jig v3) with the owner's approval of 2026-12-17.
 
-> Each rule below uses the format: **Rule** → **Why:** → **How to apply:**.
-> Add rules as the project encounters real decisions worth recording.
+Each rule is given as **Rule**, **Why** and **How to apply**.
 
-## Documentation
+## Product
 
-**Rule:** Every wizard-generated doc carries a `Status: Draft (wizard-generated)` marker at the top.
-**Why:** Distinguishes generated stubs from deliberate content, so reviewers and agents know what is authoritative.
-**How to apply:** scaffold-init adds this marker. Flip it to `Status: Stable` after 3–5 reconciled specs have validated the doc structure (via a `scaffold-stable` ADR).
+**Rule:** Never write to configured source repositories, host session logs, servo's
+ledger or hopper's passes file.
+**Why:** gauge is an observer. Its readers must be able to trust that running it changes
+nothing.
+**How to apply:**
+- Adapters only read.
+- Tests that touch a source check that it is unchanged afterwards (`git status --porcelain`,
+  or byte comparisons).
 
-**Rule:** Deferred decisions are explicit, not silent.
-**Why:** Silent gaps get forgotten. Explicit `Deferred` markers turn unknowns into trackable items.
-**How to apply:** Use a `> **Deferred — <reason>.**` blockquote in the section. Add a corresponding entry to `docs/refinement-todo.md` with a resolution trigger.
+**Rule:** Keep provenance and unknown states. An unknown value is never reported as zero
+or as healthy.
+**Why:** A silent zero or a guessed value misleads more than a gap does.
+**How to apply:**
+- A null dimension is reported as `unattributed`, with its share.
+- A forecast without evidence reads `unknown`, with a reason.
+- Every spend figure names the source of its attribution.
 
-## Specs
+**Rule:** Targets (deadlines, appetite windows) are curated by hand, never parsed from
+prose.
+**Why:** Inference from prose was wrong once already (ADR-0011, ADR-0018).
+**How to apply:**
+- Targets come only from the registry.
+- Release-plan appetite and handoff text are shown as they are, never mined.
 
-**Rule:** Every non-trivial change starts with a spec, SPIDR-split into vertical slices.
-**Why:** Specs as contracts at the right granularity let humans and agents work in parallel without constant re-alignment.
-**How to apply:** Run `/jig:spec-workflow` (when implemented), or write `docs/specs/NNN-<slug>/spec.md` by hand using the SPIDR template. Each slice must touch the user-facing layer (no horizontal phasing).
+## Code
 
-## Code style
+**Rule:** Python 3.9+, standard library only, no runtime dependencies (ADR-0020).
+**Why:** It installs anywhere the siblings do, with nothing to break.
+**How to apply:**
+- No third-party imports in `gauge/`.
+- Keep 3.9 syntax (`ruff` `target-version = "py39"`).
+- CI runs 3.9 and 3.12.
 
-> **Deferred — no signal from initial pitch.** Will be filled in as the project
-> encounters style decisions worth recording. Each addition follows the
-> Rule/Why/How format above.
+**Rule:** Tests use pytest, and lint uses ruff (`ruff.toml`).
+**Why:** These are the same tools jig, servo and hopper use.
+**How to apply:**
+- Write a test first, per acceptance criterion.
+- Use synthetic fixtures under `test/fixtures/`.
 
-## Testing
+## Specs and decisions
 
-> **Deferred — no test framework decided yet.** Will be filled in once the first
-> spec requires tests beyond ad-hoc verification.
+**Rule:** Work follows jig v3, installed as a plugin, never copied (ADR-0023).
+**Why:** One workflow across the pegboard, with gates CI can re-check.
+**How to apply:**
+- Specs and slices live in `docs/specs/NNN-name/` with numbered acceptance criteria.
+- Commits carry `Jig-Spec` / `Jig-Bug` and `Jig-Review` trailers.
+- `jig lint` stays clean.
+- Only the owner marks a spec or slice `ready`.
+
+**Rule:** Closed ADRs are never edited. A change of mind is a new ADR that supersedes or
+narrows the old one.
+**Why:** The record must show what was decided, and when.
+**How to apply:** Add `docs/decisions/adr-NNNN-<slug>.md` with status `Proposed`. Only
+the owner accepts it.
 
 ## Git
 
-> **Deferred — commit message format and branch naming not yet decided.**
+**Rule:** Conventional commit titles with a scope, for example `feat(spend): …` or
+`docs(specs): …`.
+**Why:** release-please reads them, and pull-request titles are gated the same way.
+**How to apply:** Use the types `feat`, `fix`, `perf`, `docs`, `chore`, `refactor`,
+`test`, `build` and `ci`. Start the subject in lowercase, with no trailing period.
+
+## Data
+
+**Rule:** Never commit or log secrets. Private portfolio data is sensitive.
+**Why:** Spend, transcripts and project lists are private to the owner.
+**How to apply:**
+- No real transcripts, prompts or user paths in fixtures or tests.
+- Reports never print a session's working folder.
+- The registry lives outside the repo (`~/.config/gauge/` or `$GAUGE_CONFIG`).

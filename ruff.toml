@@ -1,0 +1,7 @@
+# Lint floor, the same rules as servo and jig. Python 3.9 is the supported floor
+# (ADR-0020): target-version flags 3.10+ syntax before the 3.9 CI leg runs.
+line-length = 100
+target-version = "py39"
+
+[lint]
+select = ["F", "E", "W", "I", "B"]

@@ -1,0 +1,45 @@
+---
+name: gauge
+description: Report where AI spend went (by project, activity, release, spec or slice) and whether each release will hold (progress, forecast, RAG, attention queue). Use when the user asks "what did this cost", "where did the spend go", "spend by release/spec/activity", "will the release hold", "release status" or "what needs attention".
+---
+
+# gauge: spend and release status
+
+gauge is a read-only lens on the pegboard (jig, shaper, servo, hopper and the hosts' own
+session logs). It never writes to any of them, keeps no price table, and reports what it
+cannot attribute as `unattributed` and what it cannot know as `unknown`, never as zero.
+
+## Run it
+
+Pick one command from the request:
+
+- Release state, forecast and what needs a hand next:
+
+  ```sh
+  python3 "${PLUGIN_ROOT}/bin/gauge" status --md
+  ```
+
+  Add `--project owner/name` for one project.
+
+- Spend:
+
+  ```sh
+  python3 "${PLUGIN_ROOT}/bin/gauge" spend --by <dims> --md
+  ```
+
+  `<dims>` is a comma list from `project`, `activity`, `release`, `spec`, `slice`, `host`,
+  `model`, `agent`, `skill`, `session` and `month`. Match the question; for example, "by
+  release and activity" is `--by release,activity`. The default is `project,activity`.
+  Add `--since YYYY-MM-DD`, `--host claude|copilot|codex` or `--project owner/name` when
+  the request names them.
+
+## Show the result
+
+- Show the command's markdown output unchanged: tables, evidence lines and warnings.
+- Then add at most three sentences of reading, such as the largest group, the share that
+  is `unattributed`, or the release at the top of the attention queue.
+- Never invent, convert or add up amounts. Each host's spend stays in its own unit: USD
+  for Claude Code, credits for Copilot CLI, tokens for Codex.
+- On exit code 2, gauge could not report. Show its message as it is and stop. The
+  usual causes are no registry at `~/.config/gauge/config.json` (or `$GAUGE_CONFIG`), or
+  jig's `cost.py` could not be fetched or run.

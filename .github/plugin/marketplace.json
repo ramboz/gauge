@@ -1,0 +1,13 @@
+{
+  "name": "gauge",
+  "owner": {
+    "name": "ramboz"
+  },
+  "plugins": [
+    {
+      "name": "gauge",
+      "source": "./hosts/copilot",
+      "description": "Where AI spend went (by project, activity, release, spec and slice) and whether each release will hold: a read-only lens on the pegboard."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "gauge",
+  "interface": {
+    "displayName": "gauge"
+  },
+  "plugins": [
+    {
+      "name": "gauge",
+      "source": {
+        "source": "local",
+        "path": "./hosts/codex/plugins/gauge"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Engineering"
+    }
+  ]
+}

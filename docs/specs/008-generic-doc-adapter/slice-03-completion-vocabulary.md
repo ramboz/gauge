@@ -1,8 +1,10 @@
 ---
-status: DEFERRED
+status: draft
 dependencies: [008-01]
 last_verified:
 ---
+
+> jig v3 adoption (slice 017-02): v2 status: `DEFERRED`. jig v3 has no such status, so it reads `draft`.
 
 <!-- jig grounding (spec 064-02 / ADR-0020): ground factual claims about runnable
      surfaces by probe first (run it / read source) or a citation, else mark them
