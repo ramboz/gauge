@@ -77,6 +77,36 @@ def test_started_then_a_later_line_is_one_pass_reported_as_the_later_line(tmp_pa
                               "outcomes": {"claimed-elsewhere": 1, "launched": 1}}
 
 
+def test_started_then_launch_failed_is_one_pass_that_did_not_launch(tmp_path):
+    got = passes(tmp_path,
+                 {"run_id": "r1", "outcome": "started", "slice": "001-01"},
+                 {"run_id": "r1", "outcome": "launch-failed", "slice": "001-01"},
+                 {"run_id": "r2", "outcome": "started", "slice": "001-02"},
+                 {"run_id": "r3", "outcome": "launched", "slice": "001-03"})
+    assert got["summary"] == {"passes": 3, "outcomes": {"launch-failed": 1, "launched": 1,
+                                                        "started": 1}}
+    assert hopper.launched(got["passes"]) == {"r2": "001-02", "r3": "001-03"}
+
+
+def test_one_line_records_as_hopper_001_03_writes_them(tmp_path):
+    def line(outcome, **over):
+        return {"v": 1, "at": "2026-12-19T10:00:00Z", "slice": "001-01", "host": "claude",
+                "outcome": outcome, "reasons": [], "branch": None, "run_id": None,
+                "command": None, "exit": None, **over}
+    rows = [line("nothing-ready", slice=None),
+            line("launch-refused", slice=None, reasons=["001-01: unapproved_ready"]),
+            line("claimed-elsewhere", run_id="r1"),
+            line("claim-failed", run_id="r2", reasons=["push rejected"]),
+            line("launch-failed", run_id="r3", branch="hopper/001-01"),
+            line("launched", run_id="r4", branch="hopper/001-01", exit=0,
+                 command="env PEGBOARD_UNATTENDED=1 PEGBOARD_RUN_ID=r4 claude -p x")]
+    got = passes(tmp_path, *rows)
+    want = [{k: v for k, v in r.items() if k != "v"} for r in rows]
+    assert got["passes"] == [dict(w, verdict=None, publish=None, pr=None) for w in want]
+    assert got["summary"]["passes"] == 6 and got["warnings"] == []
+    assert hopper.launched(got["passes"]) == {"r4": "001-01"}
+
+
 def test_the_run_id_in_the_command_also_pairs_the_two_lines(tmp_path):
     got = passes(tmp_path,
                  {"outcome": "started", "command": "env PEGBOARD_RUN_ID=r1 claude -p x"},

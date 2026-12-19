@@ -78,9 +78,11 @@ source is read into plain records with known keys.
   only the git common dir.
 - **018-05:** the fixture's pass records follow the shape hopper proposed in its draft
   001-03 (`outcome` split from `verdict`). The owner settles that shape with hopper.
-- **018-07:** replaces 018-05 AC 1's "one record per line": hopper now writes two lines
-  for a launched pass, and gauge counts them as one. `verdict` is still read, for older
-  records only.
+- **018-07:** replaces 018-05 AC 1's "one record per line": hopper 001-04 (draft)
+  adds a `started` line before the closing one, and gauge counts the two as one pass.
+  hopper 001-03's single lines read as before. `verdict` is still read, for older records
+  only. A `launch-failed` pass never ran its command, so it isn't hopper-launched, even
+  after a `started` line.
 - **018-06 AC 1:** the pin (commit and SHA-256) lives in `gauge/cost.py` as `PIN`, not
   in a separate `gauge/pins.py`.
 - **018-06 AC 4:** the runner raises `CostError`, naming the pin. Turning that into

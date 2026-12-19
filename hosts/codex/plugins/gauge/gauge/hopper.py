@@ -1,12 +1,13 @@
 """hopper adapter: dispatch pass records and claim branches. Read-only.
 
-The pass record follows hopper's slices 001-03 and 001-04; it is read tolerantly: missing
-fields read as null, and the run id falls back to the `PEGBOARD_RUN_ID=` in the launched
-command. Field names live in FIELDS only; hopper no longer writes `verdict`, but older
-records have it.
+The pass record follows hopper's slice 001-03, one line per pass; it is read tolerantly:
+missing fields read as null, and the run id falls back to the `PEGBOARD_RUN_ID=` in the
+launched command. Field names live in FIELDS only; hopper no longer writes `verdict`, but
+older records have it.
 
-A launched pass writes two lines with one run id, `started` then `launched`, which count as
-one pass. `started` alone is a pass still running or killed.
+hopper 001-04 (draft) adds `publish`, `pr` and a `started` line before the command runs. Its
+closing line, `launched` or `launch-failed`, has the same run id, and the two count as one
+pass. `started` alone is a pass still running or killed.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from pathlib import Path
 
 FIELDS = ("at", "slice", "host", "outcome", "verdict", "reasons", "branch", "run_id",
           "command", "exit", "publish", "pr")
-LAUNCHED = ("started", "launched")  # outcomes of a pass that ran its command
+LAUNCHED = ("started", "launched")  # the command ran, unlike `launch-failed`
 RUN_ID = re.compile(r"(?:^|[\s'\"])PEGBOARD_RUN_ID=['\"]?([^\s'\"]+)")
 CLAIM = re.compile(r"refs/heads/(hopper/(\d{3}-\d{2}))$")
 

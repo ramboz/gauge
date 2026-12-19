@@ -103,15 +103,15 @@ or in worktrees doesn't count until it lands.
 
 **Trigger:** when a real report misleads because of it.
 
-### hopper pass record: `publish` and `pr`
+### hopper pass record: `started`, `publish` and `pr`
 
-hopper 001-03 is `ready`, and the fixture and tests follow its record: `started` then
-`launched` lines, and no `verdict` (slice 018-07). `publish` and `pr` come from hopper
-001-04, which is still `draft`, and hopper doesn't write any of these lines yet. gauge
-keeps both fields but shows them in no report.
+hopper 001-03 is `done` and writes one line per pass, with no `verdict`; the tests pin
+that shape (slice 018-07). The `started` line, `publish` and `pr` come from hopper 001-04,
+which is still `draft`, so hopper writes none of them yet. gauge already reads all three,
+but shows `publish` and `pr` in no report.
 
-**Trigger:** when the owner marks hopper 001-04 `ready`. Check the two field names
-against it, then decide whether a report should show them.
+**Trigger:** when the owner marks hopper 001-04 `ready`. Check the fixture and tests
+against it, then decide whether a report should show `publish` and `pr`.
 
 ## Later scope
 

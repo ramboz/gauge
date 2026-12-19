@@ -4,10 +4,10 @@ status: ready
 
 # 018-07: hopper's current pass record
 
-hopper settled its pass record (hopper 001-03, `ready`) and is adding a publish step
-(hopper 001-04, `draft`). A launched pass now writes two lines, `started` and then
-`launched`, and the record gains `publish` and `pr`. gauge would count that pass twice,
-drop the new fields, and lose the slice of a run that was killed.
+hopper writes one line per pass today (hopper 001-03, `done`). Its publish step (hopper
+001-04, `draft`) adds `publish`, `pr` and a `started` line just before the command runs.
+The pass's closing line, `launched` or `launch-failed`, has the same run id. gauge would
+count that pass twice, drop the new fields, and lose the slice of a run that was killed.
 
 This changes 018-05 AC 1 ("one record per line") and what 019-01 AC 6 means by
 "hopper-launched". The other criteria of both slices still hold.
