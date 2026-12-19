@@ -36,8 +36,7 @@ def _sources(projects: list, warnings: list):
         warnings.extend(sv["warnings"])
         hp = hopper.read(p["path"], remote=False)
         warnings.extend(hp["warnings"])
-        launched = {x["run_id"]: x["slice"] for x in hp["passes"]
-                    if x.get("run_id") and x.get("outcome") == "launched"}
+        launched = hopper.launched(hp["passes"])
         for rid, run in sv["runs"].items():
             goal = run.get("goal")
             target = goal if isinstance(goal, str) and SLICE.fullmatch(goal) \

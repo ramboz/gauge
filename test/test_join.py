@@ -141,3 +141,35 @@ def test_a_pass_that_did_not_launch_gives_no_slice_and_no_implement(tmp_path, mo
     records(tmp_path, base(session="ce"))
     [got] = spend.collect()["records"]
     assert (got["run_id"], got["slice"], got["activity"]) == ("b2c3d4e5f6a1", None, "research")
+
+
+def passes_repo(tmp_path, *rows):
+    """Point the registry at a project whose passes file holds `rows`."""
+    repo = tmp_path / "shop"
+    write(repo, ".hopper/passes.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    write(tmp_path, "config.json", json.dumps(
+        {"version": 1, "projects": [{"id": "acme/shop", "path": str(repo)}]}))
+
+
+STARTED = {"slice": "007-02", "outcome": "started", "run_id": "r1", "exit": None}
+LAUNCHED = dict(STARTED, outcome="launched", exit=0, publish="draft-opened", pr="u")
+
+
+def test_a_started_pass_joins_its_run_as_a_launched_one_does(tmp_path, monkeypatch):
+    """018-07 AC 6: started only, started then launched, and launched only all agree."""
+    fixture_setup(tmp_path, monkeypatch, [])
+    ledger(tmp_path, monkeypatch, [
+        {"kind": "launch", "run_id": "r1", "goal": "not-a-slice", "host": "claude",
+         "unit": "usd", "reserved": 2},
+        {"kind": "observe", "run_id": "r1", "session_id": "s1"}])
+    records(tmp_path, base(session="s1", amount=2.0))
+    results = []
+    for rows in ([STARTED], [STARTED, LAUNCHED], [LAUNCHED]):
+        passes_repo(tmp_path, *rows)
+        results.append(spend.collect()["records"])
+    [got] = results[0]
+    assert (got["run_id"], got["slice"], got["item_source"], got["amount"]) == (
+        "r1", "007-02", "run", 2.0)
+    assert (got["activity"], got["activity_source"]) == ("implement", "run")
+    assert results[1] == results[0] and results[2] == results[0]
+    assert not {"publish", "pr"} & set(got)

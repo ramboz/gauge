@@ -103,13 +103,15 @@ or in worktrees doesn't count until it lands.
 
 **Trigger:** when a real report misleads because of it.
 
-### hopper pass record field names
+### hopper pass record: `publish` and `pr`
 
-hopper's 001-03 record shape is a proposal. gauge reads it tolerantly and takes the run
-id from the launch command when there is no field (slice 018-05).
+hopper 001-03 is `ready`, and the fixture and tests follow its record: `started` then
+`launched` lines, and no `verdict` (slice 018-07). `publish` and `pr` come from hopper
+001-04, which is still `draft`, and hopper doesn't write any of these lines yet. gauge
+keeps both fields but shows them in no report.
 
-**Trigger:** when the owner settles hopper 001-03. Then pin the fixture and tests to the
-final names.
+**Trigger:** when the owner marks hopper 001-04 `ready`. Check the two field names
+against it, then decide whether a report should show them.
 
 ## Later scope
 

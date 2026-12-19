@@ -1,10 +1,11 @@
 """Slice 020-04: `gauge status` output."""
 
 import json
+import shutil
 from datetime import date
 
 import pytest
-from conftest import ROOT, fixture_setup, write
+from conftest import FIXTURES, ROOT, fixture_setup, write
 
 from gauge import cli, status
 
@@ -185,3 +186,36 @@ def test_a_capped_run_reaches_attention_through_its_launched_pass(tmp_path, monk
     v2 = next(a for a in got["attention"] if a["release"] == "checkout-v2")
     assert v2["tier"] == 2 and v2["reasons"][0] == {
         "source": "servo", "reason": "run on 007-02 ended in cap"}
+
+
+def test_a_started_pass_ties_a_capped_run_to_its_slice_once(tmp_path, monkeypatch, capsys):
+    """018-07 AC 7: started only, started then launched, and launched only all agree."""
+    fixture_setup(tmp_path, monkeypatch)
+    ledger = write(tmp_path, "ledger.jsonl", "".join(json.dumps(e) + "\n" for e in [
+        {"kind": "launch", "run_id": "r1", "goal": "not-a-slice", "host": "claude",
+         "unit": "usd", "reserved": 2},
+        {"kind": "observe", "run_id": "r1", "session_id": "x", "decision": "cap"}]))
+    monkeypatch.setenv("SERVO_LEDGER", str(ledger))
+    repo = tmp_path / "shop"
+    shutil.copytree(FIXTURES / "repo", repo)
+    write(tmp_path, "config.json", json.dumps(
+        {"version": 1, "projects": [{"id": "acme/shop", "path": str(repo)}]}))
+    started = {"slice": "007-02", "outcome": "started", "run_id": "r1"}
+    launched = dict(started, outcome="launched")
+    for rows in ([started], [started, launched], [launched]):
+        write(repo, ".hopper/passes.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+        v2 = next(a for a in report(capsys)["attention"] if a["release"] == "checkout-v2")
+        assert (v2["tier"], v2["reasons"]) == (2, [
+            {"source": "servo", "reason": "run on 007-02 ended in cap"}]), rows
+
+
+@pytest.mark.parametrize("command", ["spend", "status"])
+@pytest.mark.parametrize("form", ["--json", "--md"])
+def test_publish_and_pr_show_in_no_report(scenario, capsys, command, form):
+    """018-07 AC 8: the fixture's launched pass carries both fields."""
+    assert '"publish":"draft-opened"' in (FIXTURES / "repo/.hopper/passes.jsonl").read_text()
+    assert cli.main([command, form]) == 0
+    out = capsys.readouterr().out
+    assert out.strip()
+    for leak in ("publish", "draft-opened", "shop/pull/12", '"pr"'):
+        assert leak not in out, leak

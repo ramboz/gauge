@@ -78,6 +78,9 @@ source is read into plain records with known keys.
   only the git common dir.
 - **018-05:** the fixture's pass records follow the shape hopper proposed in its draft
   001-03 (`outcome` split from `verdict`). The owner settles that shape with hopper.
+- **018-07:** replaces 018-05 AC 1's "one record per line": hopper now writes two lines
+  for a launched pass, and gauge counts them as one. `verdict` is still read, for older
+  records only.
 - **018-06 AC 1:** the pin (commit and SHA-256) lives in `gauge/cost.py` as `PIN`, not
   in a separate `gauge/pins.py`.
 - **018-06 AC 4:** the runner raises `CostError`, naming the pin. Turning that into

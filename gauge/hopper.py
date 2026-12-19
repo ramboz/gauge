@@ -1,8 +1,12 @@
 """hopper adapter: dispatch pass records and claim branches. Read-only.
 
-The pass record follows hopper's proposed shape (draft slice 001-03, "Proposed pass
-record"); it is read tolerantly: missing fields read as null, and the run id falls back
-to the `PEGBOARD_RUN_ID=` in the launched command. Field names live in FIELDS only.
+The pass record follows hopper's slices 001-03 and 001-04; it is read tolerantly: missing
+fields read as null, and the run id falls back to the `PEGBOARD_RUN_ID=` in the launched
+command. Field names live in FIELDS only; hopper no longer writes `verdict`, but older
+records have it.
+
+A launched pass writes two lines with one run id, `started` then `launched`, which count as
+one pass. `started` alone is a pass still running or killed.
 """
 
 from __future__ import annotations
@@ -15,9 +19,29 @@ from collections import Counter
 from pathlib import Path
 
 FIELDS = ("at", "slice", "host", "outcome", "verdict", "reasons", "branch", "run_id",
-          "command", "exit")
+          "command", "exit", "publish", "pr")
+LAUNCHED = ("started", "launched")  # outcomes of a pass that ran its command
 RUN_ID = re.compile(r"(?:^|[\s'\"])PEGBOARD_RUN_ID=['\"]?([^\s'\"]+)")
 CLAIM = re.compile(r"refs/heads/(hopper/(\d{3}-\d{2}))$")
+
+
+def _merge(passes: list) -> list:
+    """Drop each `started` line that a later line with the same run id replaces."""
+    out, later = [], set()
+    for p in reversed(passes):
+        rid = p["run_id"] if isinstance(p["run_id"], str) else None
+        if p["outcome"] == "started" and rid in later:
+            continue
+        if rid:
+            later.add(rid)
+        out.append(p)
+    return out[::-1]
+
+
+def launched(passes: list) -> dict:
+    """run id -> slice, for the runs hopper launched (finished, running or killed)."""
+    return {p["run_id"]: p["slice"] for p in passes
+            if p["run_id"] and isinstance(p["run_id"], str) and p["outcome"] in LAUNCHED}
 
 
 def _passes(repo: Path, warnings: list) -> list:
@@ -43,7 +67,7 @@ def _passes(repo: Path, warnings: list) -> list:
         out.append(rec)
     if bad:
         warnings.append(f"hopper: passes.jsonl: skipped {bad} unreadable line(s)")
-    return out
+    return _merge(out)
 
 
 def claims(repo, warnings: list) -> list:
