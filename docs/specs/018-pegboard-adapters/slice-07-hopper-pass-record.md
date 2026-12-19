@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 018-07: hopper's current pass record
