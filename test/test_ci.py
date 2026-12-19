@@ -20,7 +20,8 @@ HOPPER_ACTIONS = {
     "googleapis/release-please-action": {"v4"},
 }
 HOPPER_RUFF = "ruff==0.15.17"
-JIG_REF = "fb6e1cb91c12946557cf9340862b892623cdb5e2"  # jig v3-poc with spec 146, until it is tagged
+JIG_REF = "0e083e089d4c5b48b396dfac7ca62684c3526b97"  # tag v3.0.0-beta.12
+JIG_TAG = "v3.0.0-beta.12"
 
 
 def text(name):
@@ -75,10 +76,11 @@ def test_jig_check_fetches_a_pinned_checker_not_the_pr_head():
 
 def test_jig_ref_matches_the_plugin_pin():
     settings = json.loads((ROOT / ".claude/settings.json").read_text())
-    assert settings["extraKnownMarketplaces"]["jig-v3"]["source"]["ref"] == JIG_REF
+    assert settings["extraKnownMarketplaces"]["jig-v3"]["source"]["ref"] == JIG_TAG
+    assert f"# tag {JIG_TAG}" in text("jig-check.yml")
     agents = (ROOT / "AGENTS.md").read_text()
-    assert f"copilot plugin marketplace add ramboz/jig#{JIG_REF}" in agents
-    assert f"codex plugin marketplace add ramboz/jig#{JIG_REF}" in agents
+    assert f"copilot plugin marketplace add ramboz/jig#{JIG_TAG}" in agents
+    assert f"codex plugin marketplace add ramboz/jig#{JIG_TAG}" in agents
 
 
 def test_actions_match_hopper_versions():

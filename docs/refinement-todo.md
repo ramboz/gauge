@@ -25,19 +25,22 @@ the whole branch, record its trailer, and check that `jig check --pr` passes.
 
 `gauge/cost.py` now pins jig `v3-poc` at 00f9126, the merge of jig PR #289. The file is
 byte-identical to the earlier pin. (`.claude/settings.json` and `jig-check.yml` later
-moved to jig fb6e1cb; see below.)
+moved to jig `v3.0.0-beta.12`; see below.)
 
-### Move the jig pins to the next tag
+### ~~Move the jig pins to the next tag~~ (done 2026-12-19)
 
 `.claude/settings.json`, `jig-check.yml` and the Copilot and Codex commands in AGENTS.md
-pin jig `v3-poc` at fb6e1cb, the merge of jig PR #298 (spec 146). gauge's bug-fix proofs
-need spec 146 to pass `jig check --pr` against `main`, and no tag includes it yet.
-jig's Claude marketplace entry at that commit still installs the beta.10 plugin
-(`git-subdir` with `ref: v3.0.0-beta.10`), so Claude Code users keep the old checker
-until the tag. CI fetches the checker straight from fb6e1cb.
+pin jig `v3.0.0-beta.12` (0e083e0), which includes spec 146, so gauge's bug-fix proofs
+pass `jig check --pr` against `main` on every host. The interim `v3-poc` fb6e1cb pin, and
+its Claude Code caveat, are gone.
 
-**Trigger:** jig tags a release that contains fb6e1cb. Move all three pins (and the two
-tests that pin them) to that tag in one commit.
+### Decide whether gauge's CI runs `jig check --pr --strict`
+
+Since jig beta.12 (spec 152), `jig check --pr` fails only on a committed secret, a false
+test or review claim, or a missing base. Other gaps, such as a missing review or
+`TEETH_ENV`, are warnings in the job summary. gauge's `jig-check.yml` runs it without
+`--strict`, so an unreviewed slice no longer fails CI. jig advises `--strict` for repos
+whose PRs come from unattended agents. Owner's call.
 
 ### Drop `release-as` after the first release
 
