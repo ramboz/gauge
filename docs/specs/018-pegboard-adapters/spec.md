@@ -66,6 +66,7 @@ source is read into plain records with known keys.
 - [018-04: servo adapter](slice-04-servo.md)
 - [018-05: hopper adapter](slice-05-hopper.md)
 - [018-06: Host spend through jig's cost.py](slice-06-cost.md)
+- [018-07: hopper's current pass record](slice-07-hopper-pass-record.md) (added 2026-12-19)
 
 ## Deviation log
 
