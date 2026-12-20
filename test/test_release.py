@@ -53,14 +53,17 @@ def test_release_please_config():
 
 
 # AC 2: the first release is v1.0.0-beta.1, published as a GitHub pre-release (owner,
-# 2026-12-17). `release-as` pins it; prerelease versioning keeps later ones on beta.N
-# until the owner says otherwise (docs/refinement-todo.md: drop release-as after it).
+# 2026-12-17). `release-as` pinned it; once it is out, `release-as` must go, or every
+# later release PR proposes it again. Prerelease versioning keeps later ones on beta.N
+# until the owner says otherwise.
 def test_first_release_is_1_0_0_beta_1_as_a_prerelease():
     config = json.loads((GITHUB / "release-please-config.json").read_text())
     package = config["packages"]["."]
     current = json.loads((GITHUB / ".release-please-manifest.json").read_text())["."]
     if current == "0.0.0":  # before the first release
         assert package["release-as"] == "1.0.0-beta.1"
+    else:
+        assert "release-as" not in package, "drop release-as after the first release"
     assert package["prerelease"] is True
     assert (package["versioning"], package["prerelease-type"]) == ("prerelease", "beta")
     for rel in committed_plugin_jsons():

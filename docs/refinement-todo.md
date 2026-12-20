@@ -43,17 +43,17 @@ test or review claim, or a missing base. Other gaps, such as a missing review or
 whose PRs come from unattended agents. The owner chose it on 2026-12-19 ("Use strict in
 CI"): any gap fails the job.
 
-### Drop `release-as` after the first release
+### ~~Drop `release-as` after the first release~~ (done 2026-12-20)
 
 `.github/release-please-config.json` pins the first release to `1.0.0-beta.1` with
 `release-as`, and keeps prerelease versioning (`beta`). Once `v1.0.0-beta.1` is out,
 `release-as` has to go, or every later release PR proposes the same version.
 
 **Trigger:** right after the `v1.0.0-beta.1` release PR merges.
-`bootstrap-sha` (owner, 2026-12-18: the changelog starts at v1) can go at the same time;
-release-please reads from the last release tag after that. It only helps if v1 reaches
-`main` as individual commits (fast-forward, rebase or merge commit): squash-merging
-`v1-poc` would leave one commit after it, and the changelog would be its title alone.
+`release-as` is gone, so the next release PR should propose `1.0.0-beta.2`.
+`bootstrap-sha` stays: release-please reads from the `v1.0.0-beta.1` tag now, so it no
+longer matters, and it keeps pre-v1 history out if the tag is ever lost. v1 reached
+`main` as one squash commit (#3), so v1 is one entry in the first changelog, beside #5.
 
 ## Reports
 
