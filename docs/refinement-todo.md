@@ -53,7 +53,7 @@ CI"): any gap fails the job.
 `release-as` is gone, so the next release PR should propose `1.0.0-beta.2`.
 `bootstrap-sha` stays: release-please reads from the `v1.0.0-beta.1` tag now, so it no
 longer matters, and it keeps pre-v1 history out if the tag is ever lost. v1 reached
-`main` as one squash commit (#3), so the first changelog has that single entry.
+`main` as one squash commit (#3), so v1 is one entry in the first changelog, beside #5.
 
 ## Reports
 
