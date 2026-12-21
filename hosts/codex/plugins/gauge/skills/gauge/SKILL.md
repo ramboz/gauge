@@ -33,6 +33,25 @@ Pick one command from the request:
   Add `--since YYYY-MM-DD`, `--host claude|copilot|codex` or `--project owner/name` when
   the request names them.
 
+## Claude Code statusline
+
+If the user asks how to show gauge in Claude Code's statusline, show this block for
+`~/.claude/settings.json`. In `command`, replace any variable with its absolute path,
+because a statusline command doesn't get the plugin's variables:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "python3 "${PLUGIN_ROOT}/bin/gauge" statusline"
+  }
+}
+```
+
+Say that the user adds it themselves, because a plugin cannot set a statusline, and that
+the path changes when the plugin is upgraded. Never edit `settings.json` yourself. On
+Codex or Copilot CLI, say that the statusline is Claude Code only.
+
 ## Show the result
 
 - Show the command's markdown output unchanged: tables, evidence lines and warnings.

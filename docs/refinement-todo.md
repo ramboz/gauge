@@ -57,12 +57,17 @@ longer matters, and it keeps pre-v1 history out if the tag is ever lost. v1 reac
 
 ## Reports
 
-### Claude Code statusline item
+### Statusline speed
 
-The owner wants a one-line spend readout in Claude Code's statusline, later
-(ADR-0021). It is Claude Code only and has a tight time budget, so it needs a cache.
+Spec 022 built `gauge statusline` (Claude Code only). On every run it computes the line
+live, from a 90-day window: the owner chose not to optimise yet (2026-12-21). Two
+follow-ups:
 
-**Trigger:** after gauge v1 ships.
+- Cache closed periods so they are not reprocessed: git history by commit, spend by
+  finished day.
+- Reconsider a background refresh, or Claude Code's `refreshInterval`.
+
+**Trigger:** when the line is slow on a real machine, showing late or going blank.
 
 ### Dedicated `no-measurable-scope` forecast reason
 
