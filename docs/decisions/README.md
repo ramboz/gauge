@@ -30,6 +30,7 @@
 - [ADR-0021: The host is the UI: a CLI plus one skill per host](adr-0021-host-is-the-ui.md) — No server or HTML; a statusline comes later. (2026-12-17, Proposed)
 - [ADR-0022: Spend comes from jig's cost.py; gauge owns the joins and reports](adr-0022-spend-record-and-attribution.md) — Pinned cost.py, host units, unattributed reported, attribution precedence. (2026-12-17, Proposed)
 - [ADR-0023: Use jig v3 as a plugin, retire the v2 scaffold, ship like hopper](adr-0023-jig-v3-plugin-and-sibling-tooling.md) (2026-12-17, Proposed)
+- [ADR-0024: Count servo's readiness judge from its host log, attributed to the judge run](adr-0024-servo-judge-cost-attribution.md) — The judge's call is already in a Claude Code log, counted as unattributed; attribute it by a session id servo records. (2026-12-21, Accepted)
 
 ## Format
 
