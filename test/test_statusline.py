@@ -142,9 +142,10 @@ def test_claim_branch_without_release_falls_through(tmp_path, monkeypatch, capsy
     assert line(capsys, monkeypatch, claude(repo)).startswith("gauge · checkout-v2 1/2 · ")
 
 
-# AC 5: cost.py is asked only for the window; a recent release is not capped
+# AC 5: cost.py is asked only for the window; a recent project is not capped
 def test_window_is_passed_to_cost_py(tmp_path, monkeypatch, capsys):
     repo = make_repo(tmp_path)
+    two_open_releases(repo)  # the project line: its spend window is the 90-day cap
     argv = setup(tmp_path, monkeypatch, repo)
     got = line(capsys, monkeypatch, claude(repo))
     args = json.loads(argv.read_text())
@@ -225,3 +226,81 @@ def test_internal_error_prints_nothing(tmp_path, monkeypatch, capsys):
         raise RuntimeError("boom")
     monkeypatch.setattr(jig, "read", boom)
     assert line(capsys, monkeypatch, claude(repo)) == ""
+
+
+# AC 5: spend starts at the release's first link when that is inside the window
+def test_spend_starts_at_the_release_start(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path, when="2026-12-05T12:00:00+00:00")
+    argv = setup(tmp_path, monkeypatch, repo)
+    line(capsys, monkeypatch, claude(repo))
+    args = json.loads(argv.read_text())
+    assert args[args.index("--since") + 1] == "2026-12-05"
+
+
+# AC 2: the branch is the session's cwd (a worktree), not the project's checkout
+def test_branch_comes_from_cwd_before_project_dir(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path)
+    two_open_releases(repo)
+    tree = repo / "wt"
+    git(repo, "worktree", "add", "-q", "-b", "hopper/009-01", str(tree))
+    setup(tmp_path, monkeypatch, repo)
+    payload = {"cwd": str(tree), "workspace": {"project_dir": str(repo)}}
+    assert line(capsys, monkeypatch, payload).startswith("gauge · payments 0/1 · ")
+
+
+# AC 2: a claim branch wins over the project's single open release
+def test_claim_branch_wins_over_the_single_open_release(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path)
+    write(repo, "docs/specs/010-ops/spec.md", "---\nstatus: ready\nrelease: ops\n---\n")
+    write(repo, "docs/specs/010-ops/slice-01-x.md", "---\nstatus: ready\n---\n")
+    write(repo, "docs/releases/ops.md", "# Release Plan: Ops\n\n## Status\n\n`shipped`\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "ops", date=RECENT)
+    git(repo, "checkout", "-q", "-b", "hopper/010-01")
+    setup(tmp_path, monkeypatch, repo)
+    assert line(capsys, monkeypatch, claude(repo)).startswith("gauge · ops 0/1 · — closed")
+
+
+# AC 2: closed releases don't count as open; a spec-linked release with no plan does
+def test_closed_releases_are_not_open_but_unplanned_ones_are(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path)
+    write(repo, "docs/releases/checkout-v2.md",
+          "# Release Plan: Checkout v2\n\n## Status\n\n`shipped`\n")
+    write(repo, "docs/specs/010-ops/spec.md", "---\nstatus: ready\nrelease: ops\n---\n")
+    write(repo, "docs/specs/010-ops/slice-01-x.md", "---\nstatus: ready\n---\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "ship v2, start ops", date=RECENT)
+    setup(tmp_path, monkeypatch, repo)
+    assert line(capsys, monkeypatch, claude(repo)).startswith("gauge · ops 0/1 · ")
+
+
+# AC 3: a real forecast tier shows its colour
+def test_a_forecast_tier_shows_its_colour(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path, when="2026-12-01T12:00:00+00:00")
+    write(repo, "docs/specs/007-cart/slice-02-totals.md", "---\nstatus: done\n---\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "done", date="2026-12-08T12:00:00+00:00")
+    setup(tmp_path, monkeypatch, repo)
+    reg = json.loads(open(__import__("os").environ["GAUGE_CONFIG"]).read())
+    reg["projects"][0]["deadline"] = "2027-03-01"
+    write(tmp_path, "config.json", json.dumps(reg))
+    got = line(capsys, monkeypatch, claude(repo))
+    assert got.startswith("gauge · checkout-v2 2/2 · ") and " unknown " not in got
+    monkeypatch.setenv("NO_COLOR", "1")
+    plain = line(capsys, monkeypatch, claude(repo))
+    word = plain.split(" · ")[2].split(" ")[0]
+    assert word in ("green", "amber", "red", "gray")
+    from gauge.statusline import DOT
+    assert got.split(" · ")[2].split(" ")[0] == DOT.get(word, word)
+
+
+# AC 6: any failure while gathering spend reads `spend ?`, never a blank line
+def test_any_spend_failure_reads_spend_unknown(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path)
+    setup(tmp_path, monkeypatch, repo)
+    from gauge import spend
+
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(spend, "collect", boom)
+    assert line(capsys, monkeypatch, claude(repo)).endswith(" · spend ?\n")

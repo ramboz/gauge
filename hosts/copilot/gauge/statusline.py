@@ -31,6 +31,22 @@ def _folder(payload):
     return None
 
 
+def _branch_folder(payload, folder, project):
+    """Where the session works: its cwd (maybe a worktree) when that is inside the
+    project, else the folder the project was found from."""
+    cwd = payload.get("cwd")
+    inside = isinstance(cwd, str) and registry.project_for([project], cwd) is not None
+    return cwd if inside else folder
+
+
+def _spend_safe(since):
+    """status._spend, but any failure is unknown spend (AC 6), not a blank line."""
+    try:
+        return _spend([], since=since)
+    except Exception:  # noqa: BLE001 - a jig, servo or hopper read error elsewhere
+        return None, None, None
+
+
 def _git(folder, *args):
     try:
         out = subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True)
@@ -88,17 +104,20 @@ def build(text: str, today=None) -> str:
     for s in j["specs"]:
         if s["release"]:
             plans.setdefault(s["release"], "unknown")
-    by_release, by_project, _ = _spend([], since=start.isoformat())
-    slug = _release(folder, j["slices"], plans)
+    now = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
+    cutoff = (now - timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    slug = _release(_branch_folder(payload, folder, project), j["slices"], plans)
     if slug is None:
-        cut = bool(_git(path, "rev-list", "-1", f"--before={start.isoformat()}", "HEAD"))
+        cut = bool(_git(path, "rev-list", "-1", f"--before={cutoff}", "HEAD"))
+        _, by_project, _ = _spend_safe(start.isoformat())
         cells = None if by_project is None else by_project.get(project["id"], {})
         return (f"gauge · {project['id']} · {_money(cells)}"
                 + (f" · {WINDOW_DAYS}d" if cut else ""))
-    now = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
     series = history.series(path, WINDOW_DAYS, now=now)["series"].get(slug, [])
-    cutoff = (now - timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     cut = bool(series) and series[0]["at"] == cutoff  # seeded: it existed before the window
+    # spend starts at the later of the release's first link and the window's start
+    since = start.isoformat() if cut or not series else series[0]["at"][:10]
+    by_release, _, _ = _spend_safe(since)
     fc = forecast(series, project["deadline"], project["appetiteWindow"], today,
                   status=plans[slug])
     slices = [s for s in j["slices"] if s["release"] == slug]

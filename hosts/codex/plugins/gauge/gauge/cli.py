@@ -76,8 +76,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "statusline":
         text = statusline.main(sys.stdin, args.today)
-        if text:
-            sys.stdout.write(text + "\n")
+        try:
+            if text:
+                sys.stdout.write(text + "\n")
+                sys.stdout.flush()
+        except (BrokenPipeError, KeyboardInterrupt):  # Claude Code cancelled the run
+            pass
         return 0
     try:
         if args.command == "spend":
