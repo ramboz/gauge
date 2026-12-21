@@ -38,10 +38,10 @@ history, and speed work comes later as its own follow-up.
 - Writing to the user's `settings.json`. gauge only prints the snippet.
 - Changing the default `--history-days` of `gauge status` (spec 020).
 
-## Open questions
+## Decisions
 
-- 90 days or 180 days for the window? The owner suggested "3 months, or maybe 6"
-  (2026-12-21). This draft assumes 90.
+- **Window:** 90 days (owner, 2026-12-21). Older history is unlikely to reflect current
+  velocity.
 
 ## Slices
 
