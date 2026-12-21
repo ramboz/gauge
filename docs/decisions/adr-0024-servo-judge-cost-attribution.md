@@ -1,12 +1,22 @@
 ---
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0024: Count servo's readiness judge from its host log, attributed to the judge run
 
 ## Status
 
-Proposed (2026-12-21). Raised by `ramboz/gauge` issue 11 and left out of the speed fix
+Accepted (2026-12-21) by the owner, who chose Option B1 ("Accept B1"). Proposed the same
+day. Frame critique by a fresh Opus reviewer: framing sound, with changes. Because of it:
+
+- B1 now has servo choose the session id before the call (`--session-id`) and record it
+  on the `judge` entry, rather than read it from the reply;
+- judge runs are kept apart from launch runs;
+- the ledger's project is not used when `$SERVO_LEDGER` is shared;
+- the slice comes only from a goal that is a slice id;
+- the "not found" count is split into its cases.
+
+Raised by `ramboz/gauge` issue 11 and left out of the speed fix
 (gauge PR 12) because it needs the owner's decision. Builds on
 [ADR-0022](adr-0022-spend-record-and-attribution.md) and does not change it.
 
@@ -66,18 +76,20 @@ Rejected:
   unknown would have no `settle` at all. Showing the `reserved` 1 USD in its place
   would report a ceiling as spend.
 
-### Option B: attribute the existing log record to the judge run (recommended)
+### Option B: attribute the existing log record to the judge run (chosen, as B1)
 
 Keep the host log record as the only spend, and give it the judge run's project, run id
 and goal. Two ways to find the record:
 
-- **B1, by session id (recommended).** servo already reads `session_id` from
-  `claude -p` JSON replies elsewhere (its agent loop's `_session_id_of`). We'd ask servo
-  to add the reply's `session_id` to the judge's `settle` entry, and to the ledger when
-  the cost is unknown. gauge's `fold()` would accept `judge` as a run start and collect
-  session ids from it, as it does for `launch` and `observe`. The match is exact. It
-  needs one small change in servo, which is a public sibling.
-- **B2, by time and folder (fallback, not recommended alone).** Match a record whose
+- **B1, by session id (chosen).** servo picks a UUID before the call, passes it as
+  `claude -p --session-id <uuid>`, and writes it as `session_id` on the `judge` entry.
+  gauge's servo reader then reads `judge` entries as judge runs, kept apart from launch
+  runs, and joins by that session id. The match is exact. Because the id is written
+  before the call, it also covers a timeout, an unreadable reply and a cost that is
+  unknown (no `settle`). This needs one small change in servo, which is a public
+  sibling. A variant, reading `session_id` from the reply into `settle`, was set aside
+  in the frame critique: a call with no usable reply would leave a log with no link.
+- **B2, by time and folder (rejected).** Match a record whose
   `cwd` basename starts with `servo-judge-` and whose `at` falls between a judge entry's
   `at` and its `settle`'s `at`. This needs no servo change. But it depends on servo's
   folder prefix, which isn't a contract. Two judges running at once in different repos
@@ -95,13 +107,12 @@ the judge calls made to start its runs, and the `unattributed` share grows with 
 
 ## Decision
 
-Pending the owner. Recommended: **We will count servo's readiness judge only from its
-Claude Code session log (Option B1).** We will attribute that record to the judge run.
-The link comes from the `session_id` that servo will write to the judge's `settle`
-entry. Until a ledger carries it, a judge call stays `unattributed` (Option C's
-behaviour).
+**We will count servo's readiness judge only from its Claude Code session log
+(Option B1).** We will attribute that record to the judge run. The link is the session
+id that servo chooses with `--session-id` and writes on the judge's `judge` entry. Until
+a ledger carries it, a judge call stays `unattributed` (Option C's behaviour).
 
-How the recommended option keeps the rules:
+How this keeps the rules:
 
 - **No double counting.** The host log record is the only amount. The `settle` amount
   and the `reserved` ceiling are never added to spend. gauge may at most compare them
@@ -110,28 +121,36 @@ How the recommended option keeps the rules:
   agree. If it doesn't, the join is skipped with a warning.
 - **Attribution source.**
   - `run_id` is `judge-<hex>`.
-  - `project` is the project whose ledger holds the entry. That overrides a null
-    project, never a project cost.py named.
+  - `project` is the project whose ledger holds the entry. That fills a null project,
+    never a project that cost.py or the registry named. It's skipped when
+    `$SERVO_LEDGER` is set, because then every project reads the same ledger.
   - `activity` is `evaluate`, with `activity_source: run`, replacing only `guess` or
     `none`.
-  - If the judge's `goal` is a slice id, that slice is set with `item_source: run`, in
-    ADR-0022's precedence.
+  - Only when the judge's `goal` is a slice id (`NNN-MM`, as for launches), that slice
+    is set with `item_source: run`, in ADR-0022's precedence.
+  - Unpriced sessions of a judge run get the same project.
 - **Unknown, never zero.**
-  - A judge entry with no matching host record (the log was cleaned up, or the call
-    never started) adds nothing. gauge reports it as a count of judge calls not found
-    in host logs, never as 0 USD and never as the settled amount.
+  - A judge call adds no amount of its own. gauge counts the window's judge calls (by
+    the same `--since` and `--host` as the report) in three groups:
+    - attributed;
+    - not found: an id is recorded but there is no host record, for example because
+      the log was cleaned up;
+    - no id: written before servo recorded one, so its cost may still be in
+      `unattributed`.
+
+    None of them is ever shown as 0 USD or as the settled amount. A judge whose host
+    never started (servo settles `spent: 0`) left no log and is not counted.
   - A matching record the host hasn't priced yet stays "not yet priced".
 
 ## Consequences
 
 - The judge's cost moves from `unattributed` into its project, and into its release
   when the goal is a slice. Totals don't change, because the cost was already counted.
-- gauge's `fold()` learns a second run kind. Judge runs must not be counted as launches
-  in run counts or hopper joins.
-- The fix needs a servo release that writes `session_id` to judge entries. It works only
-  for judge calls made after that release.
-- If the owner picks B2 as well, gauge takes on a dependency on servo's temporary
-  folder prefix. That should then be written down as a servo contract.
+- gauge's servo reader learns a second run kind, returned apart from launch runs.
+  Judge runs have no `end`, so mixing them in would make `gauge status` see open runs,
+  and they must stay out of run counts, stalled-run attention and hopper joins.
+- The fix needs a servo release that passes `--session-id` and writes it on the `judge`
+  entry. It works only for judge calls made after that release.
 - If servo ever adds `--no-session-persistence` to the judge, the call leaves the host
   logs. Then only Option A could count it, and this ADR must be revisited.
 
@@ -139,8 +158,8 @@ How the recommended option keeps the rules:
 
 - `claude -p` saves the session to disk unless `--no-session-persistence` is given. This
   holds whatever `--setting-sources` says.
-- The `--output-format json` reply carries `session_id`, and that is the session id
-  cost.py reports for the same log.
+- `claude -p --session-id <uuid>` makes that UUID the session's id (it is in the CLI's
+  help), and it is the session id cost.py reports for the same log.
 - cost.py's spend records keep `cwd` and the per-call `at`, and cost.py keeps treating
   temporary folders as scratch with no project.
 - The servo ledger that gauge reads for a project (`gauge/servo.py` `ledger_path`) is
