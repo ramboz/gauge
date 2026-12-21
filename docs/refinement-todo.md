@@ -23,9 +23,9 @@ the whole branch, record its trailer, and check that `jig check --pr` passes.
 
 ### ~~Bump the cost.py pin to the jig merge commit~~ (done 2026-12-18)
 
-`gauge/cost.py` now pins jig `v3-poc` at 00f9126, the merge of jig PR #289. The file is
-byte-identical to the earlier pin. (`.claude/settings.json` and `jig-check.yml` later
-moved to jig `v3.0.0-beta.12`; see below.)
+`gauge/cost.py` pinned jig `v3-poc` at 00f9126, the merge of jig PR #289. The file was
+byte-identical to the earlier pin. On 2026-12-21 every jig pin moved to
+`v3.0.0-beta.14`: `cost.py`, `.claude/settings.json` and `jig-check.yml`.
 
 ### ~~Move the jig pins to the next tag~~ (done 2026-12-19)
 
