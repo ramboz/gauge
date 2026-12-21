@@ -105,7 +105,7 @@ def test_host_and_since_reach_cost_py_and_only_that_host_is_shown(scenario, caps
         f.write(f"open({str(log)!r}, 'w').write(' '.join(sys.argv[1:]))\n")
     report = json.loads(run(capsys, "--host", "claude", "--since", "2026-12-01",
                             "--json")[1])
-    assert log.read_text() == "--records --since 2026-12-01 --host claude"
+    assert log.read_text().startswith("--records --since 2026-12-01 --host claude --cache ")
     assert list(report["hosts"]) == ["claude"]
     with pytest.raises(SystemExit):
         cli.main(["spend", "--host", "gemini"])

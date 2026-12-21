@@ -38,9 +38,13 @@ registry (~/.config/gauge/config.json or $GAUGE_CONFIG) ──────┘   
 | history, forecast and attention | Release progress from git; forecast tiers and RAG; attention queue | 020 |
 
 Every adapter is a plain function from files or a command to dicts. There is no plugin
-system, and no cache of results unless a measured run turns out too slow. The only
-thing cached is jig's pinned `cost.py`, in the user cache folder, checked against its
-SHA-256.
+system, and no cache of results unless a measured run turns out too slow. Two things are
+cached, both in gauge's user cache folder:
+
+- jig's pinned `cost.py`, checked against its SHA-256;
+- each session log as `cost.py` parsed it (`cost.py --cache`, jig spec 155), because
+  reading every log took minutes (bug 005). `cost.py` decides when an entry still holds,
+  and gauge's output is the same with or without it.
 
 ## Join keys
 

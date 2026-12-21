@@ -2,8 +2,10 @@
 
 gauge never copies cost.py: it runs `$GAUGE_COST_PY` (a jig checkout's copy) or a copy
 fetched once from GitHub at the pinned commit into the user cache, checked against its
-pinned SHA-256. Records are checked against spend-record v1 before use. Sessions the host
-has not priced yet come back as `not_yet_priced`; they never become an amount of 0.
+pinned SHA-256. cost.py keeps each log's parsed result in gauge's own cache folder
+(`--cache`, jig spec 155), so a repeat run reads only the logs that changed. Records are
+checked against spend-record v1 before use. Sessions the host has not priced yet come
+back as `not_yet_priced`; they never become an amount of 0.
 """
 
 from __future__ import annotations
@@ -16,14 +18,15 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# jig tag v3.0.0-beta.14. Since the earlier pin (00f9126, PR #289), cost.py gained the
-# fixes of jig PR #325: tags run through a shell variable count, and a `git commit` in
-# quoted text names no ticket. The spend-record format is unchanged.
+# jig v3-poc at the merge of jig PR #349 (spec 155), after tag v3.0.0-beta.14 (718b49f).
+# Since that pin, cost.py gained `--cache DIR`, which keeps each log's parsed result so a
+# repeat run reads only the logs that changed (bug 005). Output is the same with or
+# without it, and the spend-record format is unchanged.
 PIN = {
     "repo": "ramboz/jig",
-    "commit": "718b49ffa0c0e0b81c4a6ceae4120de14864a353",
+    "commit": "96267fe1242e0d6504d5eaf76901fff0bac9d613",
     "path": "v3/tools/cost.py",
-    "sha256": "3e007218c97719380f84541840929aac4c0fa677182eea4e88d674d4cc847411",
+    "sha256": "44e935c00016f88d565b021b2d075dc31865f73ab6d09f4aaee4a8735eddc890",
 }
 RAW = "https://raw.githubusercontent.com/{repo}/{commit}/{path}"
 
@@ -54,6 +57,13 @@ class CostError(Exception):
 def cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
     return Path(base) / "gauge" / f"jig-{PIN['commit'][:12]}"
+
+
+def records_cache() -> Path:
+    """Where cost.py keeps parsed logs. Not per pin: an entry names the cost.py that made
+    it, so a new pin reads each log again and replaces the entry."""
+    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(base) / "gauge" / "cost-cache"
 
 
 def _sha256(path: Path) -> str:
@@ -138,8 +148,12 @@ def run(since=None, host=None, timeout=600) -> dict:
         cmd += ["--since", since]
     if host:
         cmd += ["--host", host]
+    cached = cmd + ["--cache", str(records_cache())]
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        out = subprocess.run(cached, capture_output=True, text=True, timeout=timeout)
+        if out.returncode == 2 and "unrecognized arguments: --cache" in out.stderr:
+            # a $GAUGE_COST_PY from before jig spec 155: the same records, read slowly
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise CostError(f"spend: cannot run {script} ({e})") from None
     if out.returncode != 0:
