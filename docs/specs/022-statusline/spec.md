@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 022: Release health in the Claude Code statusline

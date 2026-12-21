@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 022-02: Set-up docs and skill note
