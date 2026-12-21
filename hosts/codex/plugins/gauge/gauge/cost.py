@@ -16,13 +16,14 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# jig v3-poc: the squash merge of PR #289 (spec 141-01/02, cost.py --records). The file
-# is byte-identical to the branch head pinned before (fb1bb4c); same SHA-256.
+# jig tag v3.0.0-beta.14. Since the earlier pin (00f9126, PR #289), cost.py gained the
+# fixes of jig PR #325: tags run through a shell variable count, and a `git commit` in
+# quoted text names no ticket. The spend-record format is unchanged.
 PIN = {
     "repo": "ramboz/jig",
-    "commit": "00f912600c09e1167f13430f7b57fee90b559b1e",
+    "commit": "718b49ffa0c0e0b81c4a6ceae4120de14864a353",
     "path": "v3/tools/cost.py",
-    "sha256": "c48143c336e916b0518047e78ecfd9c00e2a5c1aafb2b7ac84beec570d74b9c3",
+    "sha256": "3e007218c97719380f84541840929aac4c0fa677182eea4e88d674d4cc847411",
 }
 RAW = "https://raw.githubusercontent.com/{repo}/{commit}/{path}"
 

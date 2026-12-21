@@ -9,7 +9,7 @@ import subprocess
 import pytest
 from conftest import ROOT
 
-JIG_TAG = "v3.0.0-beta.13"
+JIG_TAG = "v3.0.0-beta.14"
 
 
 def test_settings_pin_the_jig_v3_marketplace():
