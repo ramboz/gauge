@@ -1,10 +1,10 @@
 ---
-status: draft
+status: ready
 ---
 
 # 022: Release health in the Claude Code statusline
 
-> Drafted 2026-12-21 from the owner's answers that day. Only the owner marks it `ready`.
+> Drafted 2026-12-21 from the owner's answers that day. Marked `ready` by the owner the same day.
 
 ## Problem
 

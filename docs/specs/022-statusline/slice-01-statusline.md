@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 022-01: `gauge statusline` prints the current release's health
