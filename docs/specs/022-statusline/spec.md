@@ -4,7 +4,8 @@ status: ready
 
 # 022: Release health in the Claude Code statusline
 
-> Drafted 2026-12-21 from the owner's answers that day. Marked `ready` by the owner the same day.
+> Drafted 2026-12-21 from the owner's answers that day. Marked `ready` by the owner
+> the same day.
 
 ## Problem
 
@@ -42,6 +43,12 @@ history, and speed work comes later as its own follow-up.
 
 - **Window:** 90 days (owner, 2026-12-21). Older history is unlikely to reflect current
   velocity.
+
+## Deviation log
+
+- 2026-12-21, 022-01 AC 9: it said the existing tests pass untouched. But four checks
+  pin `--help` to exactly `{spend,status}`, so any new command breaks them. With the
+  owner's approval ("Update the checks"), they now list `statusline`, and AC 9 says so.
 
 ## Slices
 

@@ -38,5 +38,6 @@ status: ready
 8. **Bad input:**
    - Empty or invalid JSON on stdin prints nothing and exits 0.
    - It never prints a traceback.
-9. `gauge status` and `gauge spend` output is unchanged. The existing tests pass
-   untouched.
+9. `gauge status` and `gauge spend` output is unchanged. The `--help` command list
+   gains `statusline`, and the checks that pin it (two in `test_skeleton.py`, one in
+   `test_host_packages.py`, and the release zip smoke test) list it too.

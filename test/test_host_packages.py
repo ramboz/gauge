@@ -184,7 +184,7 @@ def test_cli_entry_runs_from_a_copy_outside_the_repo(src, tmp_path, host):
     r = subprocess.run([sys.executable, str(copy / "bin" / "gauge"), "--help"],
                        cwd=elsewhere, env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r
-    assert "{spend,status}" in r.stdout
+    assert "{spend,status,statusline}" in r.stdout
 
 
 # AC 1 (skill): one source skill, filled per host, runs the CLI and shows its markdown.
