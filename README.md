@@ -161,9 +161,9 @@ A plugin cannot set a statusline, so add it yourself to `~/.claude/settings.json
 }
 ```
 
-Point `command` at your gauge: a clone's `bin/gauge`, or the installed plugin's (the
-`gauge` skill prints the exact path). The installed path includes the plugin version, so
-update it after an upgrade.
+Point `command` at your gauge: a clone's `bin/gauge`, or the installed plugin's. Ask the
+`gauge` skill for the snippet and it fills in the installed path. That path includes the
+plugin version, so update it after an upgrade.
 
 The line is computed live each time Claude Code refreshes it, so on a slow machine it
 may show late. It reads only the last 90 days of history and spend, from the release's

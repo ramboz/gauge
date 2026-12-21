@@ -35,22 +35,27 @@ Pick one command from the request:
 
 ## Claude Code statusline
 
-If the user asks how to show gauge in Claude Code's statusline, show this block for
-`~/.claude/settings.json`. In `command`, replace any variable with its absolute path,
-because a statusline command doesn't get the plugin's variables:
+The statusline is Claude Code only. On Codex or Copilot CLI, say so and show no block.
 
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "python3 "${CLAUDE_PLUGIN_ROOT}/bin/gauge" statusline"
-  }
-}
-```
+On Claude Code, if the user asks how to show gauge in the statusline:
 
-Say that the user adds it themselves, because a plugin cannot set a statusline, and that
-the path changes when the plugin is upgraded. Never edit `settings.json` yourself. On
-Codex or Copilot CLI, say that the statusline is Claude Code only.
+1. Find the installed command: run `echo python3 "${CLAUDE_PLUGIN_ROOT}/bin/gauge"`. It prints `python3` and an
+   absolute path to `bin/gauge`. A statusline command doesn't get the plugin's
+   variables, so the block needs that absolute path.
+2. Show this block for `~/.claude/settings.json`, with the printed command in place of
+   `python3 /absolute/path/to/bin/gauge`:
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "python3 /absolute/path/to/bin/gauge statusline"
+     }
+   }
+   ```
+
+3. Say that the user adds it themselves, because a plugin cannot set a statusline, and
+   that the path changes when the plugin is upgraded. Never edit `settings.json` yourself.
 
 ## Show the result
 
