@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.2](https://github.com/ramboz/gauge/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-21)
+
+
+### Features
+
+* **statusline:** release health in the Claude Code statusline ([#8](https://github.com/ramboz/gauge/issues/8)) ([e6ca860](https://github.com/ramboz/gauge/commit/e6ca8608c05c42faebb5d13e8661005b7c448aa7))
+
 ## 1.0.0-beta.1 (2026-12-19)
 
 
