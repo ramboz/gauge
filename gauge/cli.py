@@ -5,7 +5,7 @@ import json
 import sys
 from datetime import date
 
-from gauge import __version__, cost, registry, rollup, spend, status
+from gauge import __version__, cost, registry, rollup, spend, status, statusline
 
 
 def _dims(text: str) -> list:
@@ -69,7 +69,20 @@ def main(argv=None):
     sfmt = p_status.add_mutually_exclusive_group()
     sfmt.add_argument("--json", action="store_true", help="the JSON report (the contract)")
     sfmt.add_argument("--md", action="store_true", help="markdown (default)")
+    p_line = commands.add_parser(
+        "statusline", help="one line of release health for Claude Code's statusline")
+    p_line.add_argument("--today", metavar="YYYY-MM-DD", type=date.fromisoformat,
+                        help=argparse.SUPPRESS)  # tests pin the day
     args = parser.parse_args(argv)
+    if args.command == "statusline":
+        text = statusline.main(sys.stdin, args.today)
+        try:
+            if text:
+                sys.stdout.write(text + "\n")
+                sys.stdout.flush()
+        except (BrokenPipeError, KeyboardInterrupt):  # Claude Code cancelled the run
+            pass
+        return 0
     try:
         if args.command == "spend":
             return run_spend(args)

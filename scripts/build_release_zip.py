@@ -74,7 +74,7 @@ def smoke_test(host, zip_path):
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         r = subprocess.run([sys.executable, str(tmp / entry_rel), "--help"],
                            cwd=tmp, env=env, capture_output=True, text=True, timeout=60)
-        if r.returncode != 0 or "{spend,status}" not in r.stdout:
+        if r.returncode != 0 or "{spend,status,statusline}" not in r.stdout:
             return fail(f"{entry_rel} --help exited {r.returncode}: {r.stderr.strip()}")
     print(f"OK: {zip_path} ({host} {manifest['version']})")
     return 0

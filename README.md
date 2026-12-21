@@ -137,6 +137,38 @@ The packages under `hosts/` are generated from `gauge/` and `skills/gauge/` by
   `copilot plugin install gauge@gauge`.
 - Codex: `codex plugin marketplace add ramboz/gauge`, then `codex plugin add gauge@gauge`.
 
+## Claude Code statusline
+
+`gauge statusline` prints one line for Claude Code's statusline: the release you're
+working on, its progress, its forecast and RAG, and its spend so far. For example:
+
+```text
+gauge · checkout-v2 1/2 · 🟢 on_track · claude $1.50
+```
+
+The release is the one named by a `hopper/NNN-MM` branch's slice, otherwise the
+project's only open release. Otherwise the line shows the project's spend. Outside a
+registered project it prints nothing.
+
+A plugin cannot set a statusline, so add it yourself to `~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "python3 /path/to/gauge/bin/gauge statusline"
+  }
+}
+```
+
+Point `command` at your gauge: a clone's `bin/gauge`, or the installed plugin's. Ask the
+`gauge` skill for the snippet and it fills in the installed path. That path includes the
+plugin version, so update it after an upgrade.
+
+The line is computed live each time Claude Code refreshes it, so on a slow machine it
+may show late. It reads only the last 90 days of history and spend, from the release's
+start when that is more recent. It ends with `· 90d` when older history was left out.
+
 ## Read more
 
 - Release plan: [docs/releases/gauge-v1.md](docs/releases/gauge-v1.md)
