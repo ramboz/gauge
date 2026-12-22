@@ -58,7 +58,7 @@ def setup(tmp_path, monkeypatch, repo, records=None, fail=False):
 def line(capsys, monkeypatch, stdin):
     payload = stdin if isinstance(stdin, str) else json.dumps(stdin)
     monkeypatch.setattr(sys, "stdin", io.StringIO(payload))
-    code = cli.main(["statusline", "--today", TODAY.isoformat()])
+    code = cli.main(["statusline", "--live", "--today", TODAY.isoformat()])
     out = capsys.readouterr()
     assert code == 0 and out.err == "", out.err
     return out.out

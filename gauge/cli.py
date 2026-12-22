@@ -73,9 +73,15 @@ def main(argv=None):
         "statusline", help="one line of release health for Claude Code's statusline")
     p_line.add_argument("--today", metavar="YYYY-MM-DD", type=date.fromisoformat,
                         help=argparse.SUPPRESS)  # tests pin the day
+    p_line.add_argument("--live", action="store_true",
+                        help="compute the line now, without the cache (slow)")
+    p_line.add_argument("--refresh", metavar="JSON", help=argparse.SUPPRESS)  # spec 024
     args = parser.parse_args(argv)
     if args.command == "statusline":
-        text = statusline.main(sys.stdin, args.today)
+        if args.refresh is not None:
+            statusline.refresh(args.refresh, args.today)
+            return 0
+        text = (statusline.live if args.live else statusline.main)(sys.stdin, args.today)
         try:
             if text:
                 sys.stdout.write(text + "\n")
