@@ -53,6 +53,12 @@ later; see Not in scope.
   writes only there and never to a source repository or host log. This replaces
   022-01 AC 7 ("writes no files") for the statusline.
 
+## Deviation log
+
+- 2026-12-22, 024-01 AC 3 and 024-02 AC 1: the age example ` · 7m` could never show,
+  because a line only shows its age from 15 minutes on. With the owner's approval
+  ("Change to 20m"), the example is now ` · 20m`.
+
 ## Slices
 
 - [024-01: Cached line with a background refresh](slice-01-cached-line.md)

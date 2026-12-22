@@ -14,7 +14,7 @@ def flat(text):
 def test_readme_describes_the_cache():
     s = flat(section((ROOT / "README.md").read_text(), "Claude Code statusline"))
     assert "15 minutes" in s and "background" in s
-    assert "· 7m" in s and "…" in s
+    assert "· 20m" in s and "…" in s
     assert "<user cache>/gauge/statusline/" in s
     assert "computed live" not in s
 

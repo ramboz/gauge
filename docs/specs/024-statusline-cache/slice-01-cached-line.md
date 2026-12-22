@@ -12,7 +12,7 @@ status: ready
 2. **Fresh:** when the cached line for the key is under 15 minutes old, `gauge
    statusline` prints it and exits 0. It does not run `cost.py`, `jig` or `git log`.
 3. **Stale:** when the line is 15 minutes old or more:
-   - `gauge statusline` prints it with ` · <age>` appended, such as ` · 7m` or ` · 2h`;
+   - `gauge statusline` prints it with ` · <age>` appended, such as ` · 20m` or ` · 2h`;
    - it starts one background refresh for that key and exits 0 without waiting for it.
 4. **Missing:** when there is no cached line yet:
    - `gauge statusline` prints `gauge · <owner/name> · …`;

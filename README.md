@@ -167,7 +167,7 @@ plugin version, so update it after an upgrade.
 
 Working the line out takes seconds to minutes, so gauge serves it from a cache in
 `<user cache>/gauge/statusline/`, one line per project and branch. Once a line is
-15 minutes old, gauge shows it with its age, such as `· 7m`, and refreshes it in the
+15 minutes old, gauge shows it with its age, such as `· 20m`, and refreshes it in the
 background. Until the first refresh finishes, the line reads `gauge · owner/name · …`.
 `gauge statusline --live` works the line out now, without the cache.
 
