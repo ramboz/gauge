@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 024-02: Docs for the cached statusline

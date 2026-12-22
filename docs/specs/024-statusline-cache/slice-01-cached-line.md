@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 ---
 
 # 024-01: Cached line with a background refresh

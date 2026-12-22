@@ -1,11 +1,11 @@
 ---
-status: draft
+status: ready
 ---
 
 # 024: A cached statusline line, refreshed in the background
 
 > Drafted 2026-12-22 after the owner said yes to a cached line with a background refresh
-> (2026-12-21). Only the owner marks it `ready`.
+> (2026-12-21). Marked `ready` by the owner on 2026-12-22.
 
 ## Problem
 
