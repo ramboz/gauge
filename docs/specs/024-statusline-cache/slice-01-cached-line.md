@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 024-01: Cached line with a background refresh

@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 ---
 
 # 024-02: Docs for the cached statusline
