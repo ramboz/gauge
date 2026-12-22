@@ -47,15 +47,11 @@ later; see Not in scope.
 
 ## Decisions
 
-- **Stale after:** 5 minutes (this draft's assumption; see Open questions).
+- **Stale after:** 15 minutes (owner, 2026-12-22). A refresh costs about 12 s of
+  `cost.py`, so a longer window means fewer background runs.
 - **Cache folder:** `<user cache>/gauge/statusline/`, next to `cost-cache`. gauge
   writes only there and never to a source repository or host log. This replaces
   022-01 AC 7 ("writes no files") for the statusline.
-
-## Open questions
-
-- Is 5 minutes the right staleness? With the refresh taking about 12 s warm, a shorter
-  time means more background `cost.py` runs.
 
 ## Slices
 

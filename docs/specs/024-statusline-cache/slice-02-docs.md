@@ -8,7 +8,7 @@ status: draft
 
 1. The README's "Claude Code statusline" section says:
    - the line is served from a cache and refreshed in the background once it is
-     5 minutes old;
+     15 minutes old;
    - an age suffix such as ` · 7m` marks a stale line;
    - `…` shows until the first refresh finishes;
    - the cache folder is `<user cache>/gauge/statusline/`.
