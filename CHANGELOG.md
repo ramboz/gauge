@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.4](https://github.com/ramboz/gauge/compare/v1.0.0-beta.3...v1.0.0-beta.4) (2026-12-22)
+
+
+### Documentation
+
+* **releases:** ship gauge-v1 and drop three pre-v1 plans ([#16](https://github.com/ramboz/gauge/issues/16)) ([e045bca](https://github.com/ramboz/gauge/commit/e045bcaa60a12a30ff129da333b5e449aa3fc163))
+
 ## [1.0.0-beta.3](https://github.com/ramboz/gauge/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-12-22)
 
 
