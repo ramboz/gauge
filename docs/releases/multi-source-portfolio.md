@@ -2,7 +2,10 @@
 
 ## Status
 
-`candidate`
+`dropped` (owner decision, 2026-12-22)
+
+This plan was for the Node app that [gauge v1](gauge-v1.md) replaced. gauge v1 now reads
+shaper, servo and hopper directly.
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user decision.
