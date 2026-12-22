@@ -180,7 +180,57 @@ def test_failed_refresh_keeps_the_old_line(repo, monkeypatch, capsys):
     assert path.read_text() == before
     out = capsys.readouterr()
     assert out.out == "" and out.err == ""
-    assert not path.with_suffix(".lock").exists()
+    # the lock stays as a back-off: no refresh for LOCK_ABANDONED, not one per message
+    assert path.with_suffix(".lock").exists()
+
+
+# review follow-up: after a failed refresh, stale reads start no new refresh for a while
+def test_failed_refresh_backs_off(repo, monkeypatch, capsys, spawned):
+    seed(repo, "old line", 20 * 60)
+
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(statusline, "build", boom)
+    statusline.refresh(json.dumps(claude(repo)), TODAY)
+    read(capsys, monkeypatch, claude(repo))
+    assert spawned == []
+
+
+# review follow-up: a refresh removes only its own temp file and its own lock
+def test_refresh_leaves_other_refreshes_files_alone(repo, monkeypatch):
+    other_tmp = entry(repo).with_name(entry(repo).stem + ".99999.tmp")
+    other_tmp.parent.mkdir(parents=True, exist_ok=True)
+    other_tmp.write_text("{}")
+    real_build = statusline.build
+
+    def build_then_lose_the_lock(*a, **k):
+        line = real_build(*a, **k)
+        lk = entry(repo).with_suffix(".lock")
+        lk.unlink()
+        lk.write_text("someone else")  # another refresh took over meanwhile
+        return line
+    monkeypatch.setattr(statusline, "build", build_then_lose_the_lock)
+    statusline.refresh(json.dumps(claude(repo)), TODAY)
+    assert other_tmp.exists()
+    assert entry(repo).with_suffix(".lock").read_text() == "someone else"
+
+
+# review follow-up: a refresh that cannot start still shows the stale line
+def test_spawn_failure_still_prints_the_line(repo, monkeypatch, capsys):
+    seed(repo, LIVE, 20 * 60)
+
+    def boom(*a, **k):
+        raise OSError("E2BIG")
+    monkeypatch.setattr(statusline, "_spawn", boom)
+    assert read(capsys, monkeypatch, claude(repo)) == f"{LIVE} · 20m\n"
+
+
+# review follow-up: a tampered cache entry is treated as missing, never a traceback
+def test_tampered_cache_entry_is_missing(repo, spawned, capsys, monkeypatch):
+    path = entry(repo)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"line": 5, "at": time.time()}))
+    assert read(capsys, monkeypatch, claude(repo)) == "gauge · acme/shop · …\n"
 
 
 # AC 9: outside a project and on bad input: nothing, no cache, no refresh

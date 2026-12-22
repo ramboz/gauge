@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: gauge
+Version: 1.0.0b2
+Summary: The pegboard's read-only spend and release lens.
+Requires-Python: >=3.9
+License-File: LICENSE
+Dynamic: license-file

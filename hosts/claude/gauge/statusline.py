@@ -213,21 +213,57 @@ def main(stdin, today=None) -> str:
         try:
             data = json.loads(path.read_text())
             line, at = data["line"], float(data["at"])
+            if not isinstance(line, str):
+                raise TypeError(line)
         except (OSError, ValueError, KeyError, TypeError):
             line = at = None
         age = None if at is None else max(0.0, time.time() - at)
         if age is not None and age < STALE_AFTER:
             return line
         if not _locked(path.with_suffix(".lock")):
-            _spawn(text, today)
+            try:
+                _spawn(text, today)
+            except Exception:  # noqa: BLE001 - still show what we have
+                pass
         return f"gauge · {pid} · …" if line is None else f"{line} · {_age(age)}"
     except Exception:  # noqa: BLE001 - never a traceback in the statusline
         return ""
 
 
+def _take(lock: Path, token: str) -> bool:
+    """Take the refresh lock, or take over an abandoned one. Only one process wins."""
+    if lock.exists():
+        if _locked(lock):
+            return False
+        aside = lock.with_name(f"{lock.name}.{token}.stale")
+        try:
+            os.rename(lock, aside)  # atomic: of two takers, one moves it
+        except OSError:
+            return False
+        if _locked(aside):  # another refresh took it just before us: give it back
+            try:
+                os.rename(aside, lock)
+            except OSError:
+                pass
+            return False
+        try:
+            aside.unlink()
+        except OSError:
+            pass
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except OSError:
+        return False
+    with os.fdopen(fd, "w") as f:
+        f.write(token)
+    return True
+
+
 def refresh(text: str, today=None) -> None:
     """Compute the line and replace the cached one atomically. Silent; a failure keeps the
-    previous line (AC 7). Only one refresh per key runs at a time (AC 6)."""
+    previous line (AC 7) and leaves the lock, so the next try waits LOCK_ABANDONED instead
+    of running after every message. Only one refresh per key runs at a time (AC 6)."""
+    token = f"{os.getpid()}-{time.time_ns()}"
     try:
         payload = json.loads(text)
         key, _ = _key_for(payload) if isinstance(payload, dict) else (None, None)
@@ -236,32 +272,31 @@ def refresh(text: str, today=None) -> None:
         folder = cache_dir()
         folder.mkdir(parents=True, exist_ok=True)
         lock = folder / f"{key}.lock"
-        if _locked(lock):
+        if not _take(lock, token):
             return
-        if lock.exists():
-            lock.unlink()  # abandoned
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            return
-        os.close(fd)
     except Exception:  # noqa: BLE001
         return
+    tmp = folder / f"{key}.{token}.tmp"
+    done = False
     try:
         line = build(text, today if isinstance(today, date) else None)
         if line:
-            tmp = folder / f"{key}.{os.getpid()}.tmp"
             tmp.write_text(json.dumps({"line": line, "at": time.time()}))
             os.replace(tmp, folder / f"{key}.json")
+        done = True
     except Exception:  # noqa: BLE001 - AC 7: keep the previous line, say nothing
         pass
     finally:
-        for leftover in folder.glob(f"{key}.*.tmp"):
-            try:
-                leftover.unlink()
-            except OSError:
-                pass
         try:
-            lock.unlink()
+            tmp.unlink()
         except OSError:
             pass
+        try:
+            ours = lock.read_text() == token
+        except OSError:
+            ours = False
+        if ours:
+            if done:
+                lock.unlink()
+            else:
+                os.utime(lock)  # back off from now
