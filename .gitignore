@@ -32,3 +32,5 @@ __pycache__/
 .ruff_cache/
 # release zips
 dist/
+*.egg-info/
+uv.lock

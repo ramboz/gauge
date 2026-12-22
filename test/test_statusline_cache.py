@@ -278,3 +278,16 @@ def test_spawn_detaches_the_refresh(monkeypatch):
     assert all(seen[k] == subprocess.DEVNULL for k in ("stdin", "stdout", "stderr"))
     assert seen["cmd"][2:4] == ["statusline", "--refresh"]
     assert seen["cmd"][1].endswith("bin/gauge") and os.path.isfile(seen["cmd"][1])
+
+
+# review follow-up: a refresh sweeps temp files that crashed refreshes left behind
+def test_refresh_sweeps_old_temp_files(repo):
+    folder = statusline.cache_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    old, new = folder / "k.1-1.tmp", folder / "k.2-2.tmp"
+    for f in (old, new):
+        f.write_text("{}")
+    past = time.time() - statusline.LOCK_ABANDONED - 60
+    os.utime(old, (past, past))
+    statusline.refresh(json.dumps(claude(repo)), TODAY)
+    assert not old.exists() and new.exists()

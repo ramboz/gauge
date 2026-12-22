@@ -276,6 +276,12 @@ def refresh(text: str, today=None) -> None:
             return
     except Exception:  # noqa: BLE001
         return
+    for stale in folder.glob("*.tmp"):  # left by refreshes that crashed mid-write
+        try:
+            if time.time() - stale.stat().st_mtime > LOCK_ABANDONED:
+                stale.unlink()
+        except OSError:
+            pass
     tmp = folder / f"{key}.{token}.tmp"
     done = False
     try:
