@@ -60,15 +60,22 @@ longer matters, and it keeps pre-v1 history out if the tag is ever lost. v1 reac
 
 ### Statusline speed
 
-Spec 022 built `gauge statusline` (Claude Code only). On every run it computes the line
-live, from a 90-day window: the owner chose not to optimise yet (2026-12-21). Two
-follow-ups:
+Spec 022 built `gauge statusline` (Claude Code only) and computed the line on every run.
+On the owner's Mac that took 77 s cold and 12.5 s warm, with `cost.py`'s cache from #12
+(2026-12-22). Spec 024 now serves a cached line and refreshes it with a background
+refresh once it is 15 minutes old, so the statusline itself is instant.
 
-- Cache closed periods so they are not reprocessed: git history by commit, spend by
+The refresh itself still costs about 12.5 s warm. Most of that is `cost.py` emitting
+every host's records (9 s), then `jig status` and git for every registered repo (3 s).
+Ways to make it cheaper:
+
+- a `cost.py` mode scoped to one project, so a refresh reads only that project's records;
+- reading only the current project's jig sources, not every registered repo's;
+- caching closed periods so they are not reprocessed: git history by commit, spend by
   finished day.
-- Reconsider a background refresh, or Claude Code's `refreshInterval`.
 
-**Trigger:** when the line is slow on a real machine, showing late or going blank.
+**Trigger:** when refreshes are too slow or too costly on a real machine, such as lines
+that keep showing an age, or when `gauge status` itself is too slow.
 
 ### Dedicated `no-measurable-scope` forecast reason
 

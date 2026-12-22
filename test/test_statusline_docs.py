@@ -19,7 +19,7 @@ def test_readme_statusline_section():
     assert '"statusLine"' in s and '"type": "command"' in s
     assert re.search(r'"command": "[^"]*gauge statusline"', s)
     assert "plugin cannot set" in s
-    assert "90 days" in s and "live" in s
+    assert "90 days" in s  # 024-02 replaced "computed live" with the cache
 
 
 def json_blocks(text):

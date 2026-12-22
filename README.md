@@ -165,9 +165,14 @@ Point `command` at your gauge: a clone's `bin/gauge`, or the installed plugin's.
 `gauge` skill for the snippet and it fills in the installed path. That path includes the
 plugin version, so update it after an upgrade.
 
-The line is computed live each time Claude Code refreshes it, so on a slow machine it
-may show late. It reads only the last 90 days of history and spend, from the release's
-start when that is more recent. It ends with `· 90d` when older history was left out.
+Working the line out takes seconds to minutes, so gauge serves it from a cache in
+`<user cache>/gauge/statusline/`, one line per project and branch. Once a line is
+15 minutes old, gauge shows it with its age, such as `· 7m`, and refreshes it in the
+background. Until the first refresh finishes, the line reads `gauge · owner/name · …`.
+`gauge statusline --live` works the line out now, without the cache.
+
+The line reads only the last 90 days of history and spend, or from the release's start
+when that is more recent. It ends with `· 90d` when older history was left out.
 
 ## Read more
 

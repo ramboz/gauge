@@ -49,6 +49,9 @@ history, and speed work comes later as its own follow-up.
 - 2026-12-21, 022-01 AC 9: it said the existing tests pass untouched. But four checks
   pin `--help` to exactly `{spend,status}`, so any new command breaks them. With the
   owner's approval ("Update the checks"), they now list `statusline`, and AC 9 says so.
+- 2026-12-22: spec 024 replaces 022-01 AC 7 ("writes no files") for the statusline.
+  The line is now cached in `<user cache>/gauge/statusline/`, because the live line was
+  too slow on a real machine. `gauge statusline --live` keeps 022's path.
 
 ## Slices
 
