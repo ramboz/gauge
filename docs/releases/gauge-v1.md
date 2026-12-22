@@ -2,7 +2,17 @@
 
 ## Status
 
-`committed` (owner decision, 2026-12-17)
+`shipped` (owner decision, 2026-12-22; committed 2026-12-17)
+
+First released as `v1.0.0-beta.1`, a GitHub pre-release. All 19 slices of specs 017–021
+are done. The [release-check criteria](#release-check-criteria) at close:
+
+- **Spend:** met. On the owner's Mac, with `v1.0.0-beta.2`, `gauge spend` matched
+  `cost.py` for Claude Code, Codex and Copilot.
+- **Status:** partly met. It shows this release at 19/19, but the forecast read
+  `unknown (insufficient-history)`: v1 reached `main` as one squash commit.
+- **Skills:** partly met. The CLI in each host package prints the status table. Nobody
+  has recorded running the skill itself inside each host.
 
 Allowed statuses: `candidate`, `committed`, `shipping`, `shipped`, `dropped`.
 Do not move a plan from `candidate` to `committed` without an explicit user
