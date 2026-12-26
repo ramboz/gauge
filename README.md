@@ -180,8 +180,8 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 
 ## Honest limits
 
-- **What the lean hopper's workers cost is not in `gauge spend` or `gauge status`.** Those workers leave no session log. Their cost is in hopper's log,
-  which only `gauge report` reads.
+- **The amounts of `gauge spend` and `gauge status` don't include what the lean hopper's workers and reviews cost.** Those leave no session log. Their cost is
+  in hopper's log, and `gauge report` adds it up. A `servo review` that you start by hand is in neither.
 - **hopper's log is on the computer it ran on.** `gauge report` shows the pull requests of another computer, but not their tries and costs.
 - **The log can't tell a running hopper from one that was killed** during a try or a review. The report says until when the run may last.
 - **Amounts are what the host reported.** With a subscription that is an estimate, not a bill.

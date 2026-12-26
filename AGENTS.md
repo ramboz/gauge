@@ -30,8 +30,10 @@ older.** Don't follow them, and don't correct them. The decisions that decisions
 
 ## What to work on
 
-`gauge report` is step 6 of the plan: [spec 025](docs/specs/025-gauge-report/spec.md) and [ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md). The next free spec is 026. Forecasts, `gauge status` and the statusline are
-parked: keep them working, and add nothing.
+The way to a release candidate, in [spec 026](docs/specs/026-release-candidate/spec.md). `gauge report` is built: [spec 025](docs/specs/025-gauge-report/spec.md) and
+[ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md), with one point replaced by
+[ADR-0026](docs/decisions/adr-0026-an-empty-answer-is-asked-again.md). The next free spec is 027. Forecasts, `gauge status` and the statusline are
+parked: keep them working, and add nothing but what slice 026-04 asks for.
 
 ## How to work here
 
@@ -45,7 +47,7 @@ The plan replaces the old jig workflow on this branch.
 6. Commit in small steps, in conventional form with a scope, and push to `v1-lean`.
 
 If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it, or the coordinator within the plan. New decisions
-start at 0026; old files are not edited.
+start at 0027; old files are not edited.
 
 **No old workflow here:** no `Jig-*` trailers, no `jig check`, no `jig teeth`. `.claude/settings.json` still turns on the `jig-v3` plugin. Where its messages ask for
 trailers or a check, this file counts. If a hook refuses something, don't work around it: tell the owner.
