@@ -34,3 +34,6 @@ __pycache__/
 dist/
 *.egg-info/
 uv.lock
+
+# the environment that servo.json and hopper.json set up
+.venv/

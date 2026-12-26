@@ -9,7 +9,7 @@ The released version is on [`main`](https://github.com/ramboz/gauge/tree/main).
 
 | Command | Answers | State |
 |---|---|---|
-| `gauge report` | what did [hopper](https://github.com/ramboz/hopper/tree/v0-lean) build, what waits for me, what is stuck, and what did it cost? | works |
+| `gauge report` | what did [hopper](https://github.com/ramboz/hopper) build, what waits for me, what is stuck, and what did it cost? | works |
 | `gauge spend` | where did the spending of my own sessions go? | works |
 | `gauge status` | will each release hold? | works, parked |
 | `gauge statusline` | the same in one line, for Claude Code | works, parked |

@@ -16,3 +16,5 @@ packages = ["gauge"]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
+# acceptance/ imports gauge from this folder, and `pytest` as a program doesn't look here by itself.
+pythonpath = ["."]

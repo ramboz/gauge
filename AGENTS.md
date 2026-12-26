@@ -53,6 +53,13 @@ trailers or a check, this file counts. If a hook refuses something, don't work a
 **Not allowed:** changing another branch, tagging, releasing, force-pushing, getting past a failed check or a branch rule, and committing real session logs,
 prompts, costs, secrets or paths from someone's computer.
 
+## hopper and servo work here too
+
+`servo.json` and `hopper.json` on `v1-lean` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request to this branch.
+`HOPPER_BRANCH=v1-lean hopper run` builds the first slice that is `ready` and names its tests in `acceptance/`. The owner merges.
+The files under `owner_files` are the owner's: a worker's pull request may not change them.
+
+
 ## Tests
 
 ```bash
