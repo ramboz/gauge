@@ -18,12 +18,13 @@ GH, LIMIT = "gh", 200
 FIELDS = ("number,url,title,state,isDraft,isCrossRepository,headRefName,labels,createdAt,"
           "closedAt,mergedAt,mergedBy,statusCheckRollup")
 # The kinds of line in hopper's log that move a slice on, and where one is that isn't finished.
-STEPS = {"claim": "claimed, no try yet", "lost": "claimed by another computer",
+STEPS = {"claim": "claimed, no try yet", "lost": "",
          "start": "try {n} has ended, and nothing more is logged", "failed": "try {n} has failed",
          "taken": "try {n} is built, and not pushed yet", "pr": "waits for the check `servo`",
          "checked": "waits for the review", "reviewed": "both checks have passed, not finished yet",
-         "ready": "", "stopped": "", "stuck": "", "merged": ""}
-CHECKS = {"SUCCESS": "passed", "FAILURE": "failed", "ERROR": "failed", "EXPECTED": "pending"}
+         "ready": "", "stopped": "a draft that hopper is done with",
+         "stuck": "a draft that hopper is done with", "merged": ""}
+CHECKS = {"SUCCESS": "passed", "FAILURE": "failed", "ERROR": "no verdict", "EXPECTED": "pending"}
 HEADINGS = (("Merged", ("merged",)), ("Waiting for you", ("waiting",)),
             ("Stuck", ("stuck", "held_up")), ("Not finished", ("open",)),
             ("Closed without merging", ("closed",)))
@@ -51,13 +52,15 @@ def read_log(path):
         try:
             e = json.loads(line)
             e["at"], what = _time(e["time"]), e["what"]
-            needed = [e["slice"], what] + ([e["run"]] if what in ("start", "end") else [])
+            known = what in STEPS or what in ("end", "waits")
+            needed = [what, *([e["slice"]] if known else ()),
+                      *([e["run"]] if what in ("start", "end") else ())]
             if not all(isinstance(x, str) for x in needed):
                 raise ValueError(line)
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             torn += 1
             continue
-        (events if what in STEPS or what in ("end", "waits") else strange).append(e)
+        (events if known else strange).append(e)
     return events, torn, strange
 
 
@@ -69,15 +72,16 @@ def read_slices(events):
         s = slices.setdefault(e["slice"], {"runs": {}, "step": None, "claimed": None, "n": "?",
                                            "pull": None, "pr": None, "reason": None})
         if what in ("claim", "lost"):
-            s.update(claimed=e["at"] if what == "claim" else None, pull=None, pr=None)
+            s.update(claimed=e["at"] if what == "claim" else s["claimed"], pull=None, pr=None)
         if what in ("start", "end"):
             run = s["runs"].setdefault(e["run"], {"at": e["at"]})
             run.update({k: e[k] for k in ("job", "cost", "cap", "until", "void", "try")
                         if e.get(k) is not None})
         if what == "start" and e.get("job") == "worker":
-            s.update(before=s["step"], step=what, n=e.get("try") or "?", reason=None)
+            s.update(before={k: s[k] for k in ("step", "n", "reason")})
+            s.update(step=what, n=e.get("try") or "?", reason=None)
         elif what == "end" and e.get("void"):  # the worker never began
-            s["step"] = s.get("before")
+            s.update(s.get("before", {}))
         elif what in STEPS and what != "start":
             s.update(step=what, reason=e.get("reason"))
             s.update({k: e[k] for k in ("pr", "pull") if e.get(k)})
@@ -107,7 +111,7 @@ def _costs(runs, torn=False):
     parts = {"builder": [], "review": [], "other": []}
     for r in runs:  # the job stands only in the start line, which may be torn
         parts[JOBS.get(str(r.get("job")), "other")].append(r)
-    return {**{k: _spend(v) for k, v in parts.items() if v or k != "other"},
+    return {**{k: _spend(v, torn) for k, v in parts.items() if v or k != "other"},
             "total": _spend(runs, torn)}
 
 
@@ -116,14 +120,15 @@ def _checks(rollup):
     for name, kind, label, key in (("servo", "CheckRun", "name", "conclusion"),
                                    ("servo-review", "StatusContext", "context", "state")):
         mine = [c for c in rollup or () if c["__typename"] == kind and c[label] == name]
-        last = max(mine, key=lambda c: c.get("startedAt") or "", default={key: "NOT_RUN"})
+        last = max(mine, key=lambda c: (c.get("status") == "QUEUED", c.get("startedAt") or ""),
+                   default={key: "NOT_RUN"})
         word = last.get(key) or "PENDING"
         found[name] = CHECKS.get(word, word.lower().replace("_", " "))
     return found
 
 
 def read_github(folder, repo):
-    """hopper's pull requests, or None and why they aren't known."""
+    """hopper's pull requests, or None, and what isn't known of them."""
     argv = [GH, "pr", "list", *(["-R", repo] if repo else []), "--state", "all",
             "--search", "head:hopper/", "--limit", str(LIMIT), "--json", FIELDS]
     env = dict(os.environ, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1")
@@ -138,7 +143,8 @@ def read_github(folder, repo):
         return None, (done.stderr.strip() or f"`gh` failed with {done.returncode}").split("\n")[0]
     pulls = []
     try:
-        for p in json.loads(done.stdout):
+        answer = json.loads(done.stdout)
+        for p in answer:
             branch = re.fullmatch(r"hopper/(\d+-\d+[a-z]?)", p["headRefName"])
             if not branch or p["isCrossRepository"]:
                 continue
@@ -151,7 +157,7 @@ def read_github(folder, repo):
                           "checks": _checks(p["statusCheckRollup"])})
     except (ValueError, KeyError, TypeError, AttributeError):
         return None, "the answer of `gh` can't be read"
-    return pulls, None
+    return pulls, f"only the latest {LIMIT} pull requests were asked for" * (len(answer) >= LIMIT)
 
 
 def _when(at):
@@ -160,55 +166,68 @@ def _when(at):
 
 def _judge(slice_id, s, pull, decision, now):
     """The state of a slice, a few words on it, and what the owner can do."""
-    step, on = s.get("step"), pull or {"state": None, "labels": (), "draft": True}
+    step, on = s.get("step"), pull or {"state": None, "draft": True}
+    green = not pull or set(pull["checks"].values()) == {"passed"}
+    again = (f"to have it built, delete the branch hopper/{slice_id} if it is still there: "
+             "hopper doesn't start the slice before that")
     if on["state"] == "MERGED" or not pull and step == "merged":
         who = "hopper" if step == "merged" else on["by"] or "somebody"
-        when = _when(pull["ended"] if pull else s["last"]["at"])
-        return "merged", "only a proposed decision, " * decision + f"by {who}, {when}", None
+        words = f"by {who}, {_when(pull['ended'] if pull else s['last']['at'])}"
+        return ("merged", f"only a proposed decision, {words}", again) if decision else (
+            "merged", words, None)
     if on["state"] == "CLOSED":
-        return "closed", _when(pull["ended"]), None
+        return "closed", _when(pull["ended"]), again
     if decision:
         return ("waiting", "stopped at a decision",
                 "accept the decision that it proposes, or refuse it")
-    if "stuck" in on["labels"] or step == "stuck":
-        return ("stuck", "both tries have failed", "take it over, or delete the branch "
-                f"hopper/{slice_id} to have it tried again")
+    # With a pull request only GitHub's label counts: the owner may have repaired it since.
+    if "stuck" in pull["labels"] and (on["draft"] or not green) if pull else step == "stuck":
+        return ("stuck", "both tries have failed", "both checks have passed since: mark it ready "
+                "and merge it, or close it" if pull and green else
+                f"take it over, or delete the branch hopper/{slice_id} to have it tried again")
     if step == "ready" or not on["draft"]:
-        green = not pull or set(pull["checks"].values()) == {"passed"}
         return ("waiting", "ready for review", "merge it or close it" if green else
                 "look at it first: not every check has passed")
     if s.get("waits"):
         return "held_up", "held up, and the next `hopper run` tries again", None
     if not s:
-        return "open", "a draft", None
+        return "open", "a draft" if pull else "claimed by another computer", None
     last, run = s["last"], _running(s, now)
     what = "the review" if last.get("job") == "review" else f"try {s['n']}"
     if run:
-        until = datetime.fromtimestamp(run["until"], timezone.utc)
-        return ("open", f"{what} runs since {_when(run['at'])}, until {_when(until)} at the "
-                "latest, unless hopper was stopped", None)
+        until = _when(datetime.fromtimestamp(run["until"], timezone.utc))
+        return "open", (f"{what} runs since {_when(run['at'])}, until {until} at the latest, "
+                        "unless hopper was stopped"), None
     words = f"{what} was cut off" if last["what"] == "start" else STEPS.get(
-        step, "the log says too little")
-    return "open", f"{words.format(n=s['n'])}. Last line of the log: {_when(last['at'])}", None
+        step, "the log says too little").format(n=s["n"])
+    if last.get("void"):
+        words = f"the last worker didn't start; `hopper run` says why. Before that: {words}"
+    return "open", f"{words}. Last line of the log: {_when(last['at'])}", None
 
 
 def _row(slice_id, s, pull, since, now):
-    decision = s.get("step") == "stopped" or bool(pull) and "decision" in pull["labels"]
-    state, detail, todo = _judge(slice_id, s, pull, decision, now)
     running = _running(s, now) if s else None
     runs = [{**r, "running": r is running} for r in s.get("runs", {}).values()
             if not since or r["at"] >= since]
+    elsewhere = not s or s["step"] == "lost" or bool(
+        pull and s["pull"] and pull["number"] != s["pull"])
+    s = {} if elsewhere else s  # what the log says of it is about an earlier attempt
+    decision = "decision" in pull["labels"] if pull else s.get("step") == "stopped"
+    state, detail, todo = _judge(slice_id, s, pull, decision, now)
     by_hopper = state == "merged" and s.get("step") == "merged"
     ended = pull["ended"] if pull else s["last"]["at"] if by_hopper else None
+    repaired = s.get("step") == "stuck" and state in ("waiting", "open")
+    spent = runs or not elsewhere
     return {"slice": slice_id, "title": pull and pull["title"], "state": state,
             "state_from": "github" if pull else "log", "decision": decision, "detail": detail,
-            "next": todo,
-            "reason": s.get("waits") or s.get("reason"), "pr": pull["url"] if pull else s.get("pr"),
+            "next": todo, "reason": None if repaired else s.get("waits") or s.get("reason"),
+            "pr": pull["url"] if pull else s.get("pr"),
             "checks": pull and pull["checks"], "merged_by": pull and pull["by"],
             "merged_by_hopper": by_hopper,
             "merged_at": ended.isoformat() if ended and state == "merged" else None,
             "tries": sum(r.get("job") == "worker" and not r.get("void") for r in runs)
-            if s else None, "cost": _costs(runs) if s else None}, runs, ended
+            if spent else None, "cost": _costs(runs, elsewhere) if spent else None
+            }, runs, ended, elsewhere
 
 
 def _git(folder, *args):
@@ -229,16 +248,16 @@ def build(folder, since=None, now=None):
     repo, notes = repo and repo[1], []
     pulls, why = read_github(folder, repo)
     if why:
-        notes.append(f"GitHub: {why}. What was merged or closed since hopper ended isn't known")
-    elif len(pulls) >= LIMIT:
-        notes.append(f"GitHub: only the latest {LIMIT} pull requests were asked for")
+        notes.append(f"GitHub: {why}")
+    if pulls is None:
+        notes.append("what was merged or closed since hopper ended")
     try:
         events, torn, strange = read_log(Path(common, "hopper", "log.jsonl"))
         log = True
     except OSError as e:
         missing = "there is no log of hopper on this computer" if isinstance(
             e, FileNotFoundError) else f"hopper's log can't be opened: {e.strerror}"
-        if why:
+        if pulls is None:
             raise ReportError(f"{missing}, and GitHub doesn't answer: {why}") from None
         events, torn, strange, log = [], 0, [], False
         notes.append(f"{missing}, so tries and costs aren't known")
@@ -249,27 +268,30 @@ def build(folder, since=None, now=None):
         notes.append(f"lines of the log of a kind that gauge doesn't know: {len(strange)} "
                      f"({', '.join(kinds)})")
     slices, rows, runs = read_slices(events), [], []
+    lost = torn or any(e.get(k) is not None for e in strange for k in ("cost", "run", "cap"))
     ids = {*slices, *(p["slice"] for p in pulls or ())}
     for slice_id in sorted(ids, key=lambda x: ([int(n) for n in re.findall(r"\d+", x)], x)):
         s = slices.get(slice_id, {})
         mine = [p for p in pulls or () if p["slice"] == slice_id and (
             not s.get("claimed") or p["created"] >= s["claimed"] or p["number"] == s["pull"])]
         pull = max(mine, key=lambda p: p["number"], default=None)
-        row, its_runs, ended = _row(slice_id, s, pull, since, now)
+        row, its_runs, ended, elsewhere = _row(slice_id, s, pull, since, now)
         runs += its_runs
         latest = max(x for x in (s and s["last"]["at"], ended, pull and pull["created"]) if x)
         if since and row["state"] in ("merged", "closed") and latest < since:
             continue
         rows.append(row)
-        if log and not s:
-            notes.append(f"{slice_id}: not in this computer's log, so its tries and cost aren't "
-                         "known")
+        if log and elsewhere:
+            lost = True
+            notes.append(f"{slice_id}: " + ("another computer has it, so what it spent there isn't "
+                         "known" if s else "not in this computer's log, so its tries and cost "
+                         "aren't known"))
         if pulls is not None and not pull and s["pull"]:
             notes.append(f"{slice_id}: GitHub doesn't show its pull request")
-    lost = torn or any(e.get("cost") is not None for e in strange)
     return {"v": 1, "project": repo, "at": now.isoformat(), "since": since and since.isoformat(),
             "log": log, "github": pulls is not None, "slices": rows,
             "cost": _costs(runs, lost) if log else None,
+            "earlier_runs": sum(len(s["runs"]) for s in slices.values()) - len(runs),
             "unreadable_lines": torn, "unknown_kinds": kinds, "not_known": notes}
 
 
@@ -321,8 +343,11 @@ def text(data):
     out += [] if rows else ["", f"Nothing from hopper{since}."]
     if data["cost"]:
         tries = sum(r["tries"] or 0 for r in rows)
-        out += ["", f"Cost{since}: {_amount(data['cost']['total'])}",
-                f"      {_spent(data['cost'], tries)}"]
+        out += ["", f"Cost{since}: {_amount(data['cost']['total'])}"]
+        out += [f"      {_spent(data['cost'], tries)}"] if data["cost"]["total"]["runs"] else []
+        if data["earlier_runs"]:
+            out.append("      runs that started earlier and aren't counted: "
+                       f"{data['earlier_runs']}")
     if data["not_known"]:
         out += ["", "Not known", *(f"  - {x}" for x in data["not_known"])]
     return "".join(re.sub(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", " ", line) + "\n"

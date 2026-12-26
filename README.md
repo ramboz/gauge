@@ -82,7 +82,8 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
 
 - Tries, costs and reasons come from hopper's log on this computer, the state of a pull request from GitHub. Without `gh` or a network you get what the log says, marked so.
 - What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
-- With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is.
+- With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is, and the report says how many
+  earlier runs it leaves out.
 - Which slice comes next, and why one wasn't started, is a question for `hopper status`.
 
 `--json` prints the same as data. An amount has `usd`, which is `null` if nothing of it is known, and `complete`, which is `false` if a part of it isn't:

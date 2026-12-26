@@ -39,7 +39,7 @@ gauge report [--since WHEN] [--json]
 | 01 | [What the log says, and what it cost](slice-01-log-and-cost.md) | — |
 | 02 | [What became of it on GitHub](slice-02-github.md) | 01 |
 
-About 250 lines of Python in `gauge/report.py` were planned. It has 289 without empty ones.
+About 250 lines of Python in `gauge/report.py` were planned. It has 314 without empty ones, as a review found cases that the plan didn't have.
 
 ## Not in scope
 
