@@ -57,6 +57,7 @@ prompts, costs, secrets or paths from someone's computer.
 
 `servo.json` and `hopper.json` on `v1-lean` hold the rules, and `.github/workflows/servo.yml` runs servo, pinned to one commit, on each pull request to this branch.
 `HOPPER_BRANCH=v1-lean hopper run` builds the first slice that is `ready` and names its tests in `acceptance/`. The owner merges.
+A worker of hopper has no network, so it uses the programs in `.venv/bin/` that `servo.json` names, not `uvx`. It doesn't push: hopper does.
 The files under `owner_files` are the owner's: a worker's pull request may not change them.
 
 
