@@ -27,7 +27,7 @@ gauge report [--since WHEN] [--json]
 |---|---|---|
 | `merged` | its pull request is merged | Merged |
 | `waiting` | ready for the owner to merge, or stopped at a decision | Waiting for you |
-| `stuck` | both tries failed | Stuck |
+| `stuck` | all its tries failed | Stuck |
 | `held_up` | hopper wrote why it couldn't go on, and will try again | Stuck |
 | `open` | hopper isn't done with it, or was killed | Not finished |
 | `closed` | its pull request was closed without merging | Closed without merging |
