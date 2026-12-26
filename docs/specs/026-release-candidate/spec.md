@@ -23,8 +23,7 @@ An unknown value is never shown as zero or as healthy ([conventions](../../conve
 | 03 | [`gauge spend` says that hopper's cost isn't in it](slice-03-spend.md) | — |
 | 04 | [`gauge status` and the statusline say it too](slice-04-status.md) | 03 |
 
-02 is a `draft` until [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md) is accepted: ADR-0025 allows one call of `gh`, and 02 needs a second one.
-The others don't wait for it.
+02 makes the second call of `gh` that [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md) allows.
 
 `hosts/` has copies of `gauge/` and `skills/`. After a change there, `python3 scripts/build_host_packages.py` writes them again, and the check `packages` compares them.
 
@@ -65,7 +64,8 @@ which try, and new forecasts.
 
 ## Decisions it touches
 
-- [ADR-0025](../../decisions/adr-0025-report-from-hoppers-log-and-github.md): one call of `gh`. 02 needs [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md).
+- [ADR-0025](../../decisions/adr-0025-report-from-hoppers-log-and-github.md): one call of `gh`. [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md), which the owner has accepted, replaces that
+  point: a second one if the answer to the first is empty. That is 02. All else in ADR-0025 stays.
 - [ADR-0022](../../decisions/adr-0022-spend-record-and-attribution.md): amounts come from `cost.py`, and nothing is added up that has another source. Kept: 03 and 04 show hopper's
   amount in a sentence, never in a total.
 - `gauge status` and the statusline are parked: they get nothing new. 04 is the one exception, as they now leave something out in silence. It adds words, no numbers of its own and no
@@ -78,4 +78,3 @@ which try, and new forecasts.
 - `gauge report --since` takes two forms only, a day or a minute, and refuses others that some versions of Python take today. Recommended: yes, as the README names only these two.
 - `gauge status` and the statusline get a few words though they are parked. Recommended: yes. The other way is to take them out of the release candidate.
 - The statusline gets `· without hopper` for good, once hopper has built something in that clone. Recommended: yes, as an amount without it is read as all.
-- **Not decided by merging:** ADR-0026. To accept it, set its status to `accepted` and that of 026-02 to `ready`. Recommended: yes.

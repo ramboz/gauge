@@ -1,14 +1,13 @@
 ---
-status: draft
+status: ready
 tests: acceptance/test_026_02.py
 ---
 
 # 026-02: Fix a repository that `gh` can't see being reported as empty
 
-**A draft until [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md) is accepted.**
-
 `gh pr list --search …` answers `[]` with exit code 0 also for a repository that the active login can't see, or that doesn't exist. The report then says "Nothing from hopper", and
-`"github": true`. The same command without `--search` fails for such a repository, with the reason.
+`"github": true`. The same command without `--search` fails for such a repository, with the reason. [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md)
+allows that second call.
 
 This replaces "asks once" in criterion 1 of [025-02](../025-gauge-report/slice-02-github.md). The rest of that slice stays.
 
