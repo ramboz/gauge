@@ -186,7 +186,7 @@ def _judge(slice_id, s, pull, decision, by_hopper, now):
                 "accept the decision that it proposes, or refuse it")
     # With a pull request only GitHub's label counts: the owner may have repaired it since.
     if "stuck" in pull["labels"] and (on["draft"] or not green) if pull else step == "stuck":
-        return ("stuck", "all its tries have failed", "both checks have passed since: mark it ready "
+        return ("stuck", "every try has failed", "both checks have passed since: mark it ready "
                 "and merge it, or close it" if pull and green else
                 f"take it over, or delete the branch hopper/{slice_id} to have it tried again")
     if step == "ready" or not on["draft"]:

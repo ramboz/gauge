@@ -639,6 +639,7 @@ def test_only_the_label_on_github_makes_a_pull_request_stuck(shop, draft, labels
     assert shop.one()["state"] == state
     assert ("delete the branch" in text) == (state == "stuck" and review == "FAILURE")
     assert ("it is wrong" in text) == (state == "stuck")
+    assert ("every try has failed" in text) == (state == "stuck")  # there can be four
 
 
 def test_a_decision_that_the_owner_built_on_is_no_longer_one(shop):
