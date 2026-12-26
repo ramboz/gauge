@@ -1,8 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR-0026: `gauge report` asks GitHub a second time when the first answer is empty
+
+Accepted by the owner on 2026-12-26.
 
 ## Context
 
@@ -17,8 +19,6 @@ point 4 of the same decision: what isn't known is said.
 If, and only if, the answer to the search is an empty list, gauge makes a second call that only reads: `gh pr list --state all --limit 1 --json number`, without `--search`. `gh` fails with a reason if it can't
 see the repository. If the second call fails, GitHub counts as not answering, with that reason.
 
-This replaces "one call" in point 2 of ADR-0025. All else in ADR-0025 stays.
-
 ## Options rejected
 
 - **Only say that an empty answer can mean two things.** One call would stay enough. But everybody whose hopper hasn't built anything yet would read a doubt that gauge can settle in a second.
@@ -31,3 +31,8 @@ This replaces "one call" in point 2 of ADR-0025. All else in ADR-0025 stays.
 
 - A report with nothing from hopper takes about a second longer.
 - An empty report means that gauge has looked.
+
+## Replaces
+
+Only "one call" in point 2 of [ADR-0025](adr-0025-report-from-hoppers-log-and-github.md), because the answer to that call can't tell an empty repository from an unseen one.
+All else in ADR-0025 stays in force, so its status stays `accepted`.

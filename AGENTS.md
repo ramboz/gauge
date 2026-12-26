@@ -31,7 +31,8 @@ older.** Don't follow them, and don't correct them. The decisions that decisions
 ## What to work on
 
 The way to a release candidate, in [spec 026](docs/specs/026-release-candidate/spec.md). `gauge report` is built: [spec 025](docs/specs/025-gauge-report/spec.md) and
-[ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md). The next free spec is 027. Forecasts, `gauge status` and the statusline are
+[ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md), with one point replaced by
+[ADR-0026](docs/decisions/adr-0026-an-empty-answer-is-asked-again.md). The next free spec is 027. Forecasts, `gauge status` and the statusline are
 parked: keep them working, and add nothing but what slice 026-04 asks for.
 
 ## How to work here

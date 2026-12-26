@@ -9,6 +9,7 @@ status says something else, this list counts for the lean version on this branch
 - **No longer relevant**: it is about a part that gauge doesn't have any more.
 
 New decisions continue the numbering from 0027. [0025](../decisions/adr-0025-report-from-hoppers-log-and-github.md) is the first of the lean version: `gauge report` reads hopper's log and GitHub.
+[0026](../decisions/adr-0026-an-empty-answer-is-asked-again.md) replaces one point of it: gauge asks GitHub a second time if the first answer is empty.
 
 ## Kept
 
