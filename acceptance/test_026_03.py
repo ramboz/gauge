@@ -35,6 +35,11 @@ LOGS = {
         lambda s: [*s.run(1.2), *s.run(None, minutes=20)], f"at least $1.20 ({UNKNOWN})"),
     "no cost is known": (lambda s: s.run(None), f"not known ({UNKNOWN})"),
     "a torn line": (lambda s: [*s.run(1.0), '{"time": "2026-03-'], "at least $1.00"),
+    "a run that still goes on": (
+        lambda s: [*s.run(1.0), s.running()],
+        "at least $1.00 (1 still running, for which hopper counts the cap of $1.50)"),
+    "an unknown kind without a cost": (lambda s: [*s.run(1.0), s.event("audit")], "$1.00"),
+    "a worker that never started": (lambda s: [*s.run(1.0), *s.never_started()], "$1.00"),
     "an unknown kind with a cost": (
         lambda s: [*s.run(1.0), s.event("audit", cost=3)], "at least $1.00"),
     "a slice that another computer has": (
@@ -62,6 +67,16 @@ def test_3_since_counts_runs_from_that_day_on(shop):
     assert shop.json("spend", "--since", "2026-03-03")["warnings"] == []
     shop.log(*shop.run(1.0), "torn")
     assert shop.json("spend", "--since", "2026-03-03")["warnings"] == [line("not known")]
+
+
+def test_3_a_since_that_is_no_day_is_refused_by_cost_py(shop, tmp_path):
+    shop.log(*shop.built())
+    shop.listed()
+    write_cost = 'import sys\nprint("--since takes YYYY-MM-DD", file=sys.stderr)\nsys.exit(2)\n'
+    (tmp_path / "cost.py").write_text(write_cost)
+    done = shop.gauge("spend", "--since", "yesterday")
+    assert (done.returncode, done.stdout) == (2, "")
+    assert "--records failed: --since takes YYYY-MM-DD" in done.stderr
 
 
 def test_4_only_for_the_project_and_the_host_that_is_shown(shop, other):
@@ -96,7 +111,8 @@ def test_6_without_a_run_the_output_is_the_same_as_today(shop, tmp_path):
     shop.listed()
     today = shop.gauge("spend").stdout
     assert "Warnings" not in today
-    for lines in ([], [shop.event("claim"), shop.event("waits", reason="no login")]):
+    for lines in ([], [shop.event("claim"), shop.event("waits", reason="no login")],
+                  [shop.event("claim"), *shop.never_started()], [shop.event("audit")]):
         shop.log(*lines)
         assert shop.gauge("spend").stdout == today
     (tmp_path / "plain").mkdir()

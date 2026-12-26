@@ -9,7 +9,7 @@ Only what `gauge report` says changes, and which values `--since` takes. hopper'
 
 ## Acceptance Criteria
 
-1. `gauge report --since` takes two forms: `YYYY-MM-DD`, and `YYYY-MM-DDTHH:MM` in 24 hours, each in local time and each a time that exists. `2026-03-01`, `2026-03-01T00:00` and
+1. `gauge report --since` takes two forms: `YYYY-MM-DD`, and `YYYY-MM-DDTHH:MM` in 24 hours, each in local time, with a day and time of the calendar. `2026-03-01`, `2026-03-01T00:00` and
    `2026-03-01T18:30` work as today.
 2. Any other value ends with exit code 2 and nothing on stdout, and the last line on stderr is exactly this, with the value in it:
 
@@ -39,6 +39,7 @@ Only what `gauge report` says changes, and which values `--since` takes. hopper'
 
 - What the report says of a slice that hopper logged as claimed by another computer (`lost`) stays, though that can be another clone too.
 - gauge doesn't look for the log in other folders.
+- An hour that the clocks skip or repeat, such as `2026-03-29T02:30` in Berlin, is taken as Python takes it.
 
 ## For the builder
 

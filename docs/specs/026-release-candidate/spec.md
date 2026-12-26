@@ -40,12 +40,14 @@ The others don't wait for it.
 |---|---|---|
 | Other ways to write a time | `--since 20260301`, `--since "last week"`, `--since 2026-03-01T18:30Z` | refused with the message of 01, on every version of Python |
 | Days far away | `--since 0001-01-01`, `--since 9999-12-31` | works or gets the message of 01, whichever the computer's clock functions allow |
+| An hour that the clocks skip or repeat | `--since 2026-03-29T02:30` in Berlin | taken as Python takes it |
 | A quote or a control character in the value of `--since` | `--since "it's"` | the message shows it as Python writes such a text, on one line |
 | `gauge spend --since` | `gauge spend --since yesterday` | as today: `cost.py` refuses it |
 | Why `gh` can't see a repository | wrong login, renamed, deleted, no such name | not told apart. The report shows what `gh` says |
 | `gh` sees the repository, but the search is late or incomplete | a pull request made a moment ago | as today: "GitHub doesn't show its pull request" |
 | hopper's cost by day, model, activity or slice in `gauge spend` | `--by slice` | one line for each project, the same for every `--by`. `gauge report` has it by slice |
 | hopper v0's own record | `.hopper/passes.jsonl` | as today. Only the lean hopper's log counts |
+| A review that a person starts | `servo review 12` | in no log, so in no amount of gauge. README says so |
 | Two entries of the list with one `.git` | two folders of one repository | each gets its line, with the same amount |
 | hopper's log in another clone or on another computer | the project was built in `~/tmp/shop`, the list has `~/code/shop` | not seen, and no line. README says so |
 

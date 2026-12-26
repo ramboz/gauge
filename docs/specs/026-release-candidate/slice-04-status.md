@@ -19,13 +19,14 @@ Both are parked and get nothing new but these words. Today `gauge status` can sa
    Nothing open in the release plans. What hopper built, what waits for you and what is stuck: `gauge report`, in the project's folder.
    ```
 
-   `attention` in `--json` stays `[]`. If the list isn't empty, it stays as it is.
+   So it is too if the line says that hopper's log can't be opened. `attention` in `--json` stays `[]`. If the list isn't empty, it stays as it is.
 3. The statusline of a project that has such a line says ` · without hopper` right after the spending, and before ` · 90d` if that is there:
    - `gauge · acme/shop · claude $1.50 · without hopper`
    - `gauge · acme/shop · claude $1.50 · without hopper · 90d`
    - `gauge · acme/shop · no spend · without hopper`
    - `gauge · checkout-v2 1/2 · ⚪ unknown · claude $1.50 · without hopper`
-4. Without such a line for a project, `gauge status` and `gauge statusline` print the same as today, to the byte.
+4. Without such a line for a project, `gauge status` and `gauge statusline` print the same as today, to the byte. That holds also if a warning of today is about hopper v0: with a `.hopper/passes.jsonl` that can't be read, and
+   no log of the lean hopper, Attention says `Nothing open.`
 5. No amount, forecast or colour changes, and nothing else in `--json` than `warnings`.
 6. The README names `· without hopper` in its section "Claude Code statusline".
 
@@ -38,4 +39,5 @@ Both are parked and get nothing new but these words. Today `gauge status` can sa
 ## For the builder
 
 - The code is in `gauge/status.py` (`build`, `markdown`) and `gauge/statusline.py` (`build`).
+- `docs/architecture.md` lists what each command reads: add hopper's log for `gauge status` and `gauge statusline`.
 - No test of today has to change.

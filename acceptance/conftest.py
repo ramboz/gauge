@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -59,6 +60,16 @@ class Project:
         until = (NOON + timedelta(minutes=minutes + 30)).timestamp()
         return [self.event("start", slice_id, minutes, job=job, until=until, **key),
                 self.event("end", slice_id, minutes + 10, cost=cost, **key)]
+
+    def running(self):
+        """A try that has started and has 15 minutes left, by the clock of this computer."""
+        return {**self.event("start"), "time": datetime.now().astimezone().isoformat(),
+                "run": "now", "job": "worker", "cap": 1.5, "try": 2, "until": time.time() + 900}
+
+    def never_started(self):
+        """A worker that didn't start: no try, and nothing spent."""
+        start, end = self.run(0, minutes=40)
+        return [start, {**end, "void": True}]
 
     def built(self, slice_id="001-01", pull=7):
         """A slice that waits for the owner: a try for $1.00 and a review for $0.25."""

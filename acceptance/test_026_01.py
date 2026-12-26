@@ -32,6 +32,14 @@ def test_2_any_other_value_is_refused_in_plain_words(shop, when):
         f"in local time, not '{when}'")
 
 
+def test_2_a_day_far_away_works_or_is_refused_in_plain_words(shop):
+    shop.log(*shop.built())
+    done = shop.gauge("report", "--since", "0001-01-01")
+    assert done.returncode in (0, 2) and "Traceback" not in done.stderr
+    if done.returncode:
+        assert done.stderr.splitlines()[-1].endswith("in local time, not '0001-01-01'")
+
+
 def test_3_without_a_log_but_with_github(shop):
     shop.answers("search", [shop.pull(8, "002-01")])
     done = shop.gauge("report")

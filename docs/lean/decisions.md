@@ -8,7 +8,7 @@ status says something else, this list counts for the lean version on this branch
 - **Replaced**: another decision, or [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md), took its place.
 - **No longer relevant**: it is about a part that gauge doesn't have any more.
 
-New decisions continue the numbering from 0026. [0025](../decisions/adr-0025-report-from-hoppers-log-and-github.md) is the first of the lean version: `gauge report` reads hopper's log and GitHub.
+New decisions continue the numbering from 0027. [0025](../decisions/adr-0025-report-from-hoppers-log-and-github.md) is the first of the lean version: `gauge report` reads hopper's log and GitHub.
 
 ## Kept
 
