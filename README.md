@@ -1,26 +1,50 @@
 # gauge
 
-gauge is the pegboard's read-only lens on AI spend and releases. For each project it
-answers two questions:
+> *gauge (noun): an instrument that shows a measure and changes nothing.*
 
-- **Where did the spend go?** By project, activity, release (shaper), spec and slice (jig),
-  in each host's own unit: Claude Code in USD, Copilot CLI in credits, Codex in tokens.
-- **Will each release hold?** Release progress, forecast, RAG health, and which project
-  needs a hand next.
+gauge tells you what your AI agents built, what it cost, and what is stuck. It is a command-line tool that only reads.
 
-It is a command-line tool. `gauge spend` and `gauge status` print JSON or markdown, and
-a `gauge` skill on each host (Claude Code, Codex, GitHub Copilot CLI) shows the tables in
-the chat. gauge never writes to the projects it reads, and it never turns an unknown
-value into zero.
+**This is the `v1-lean` branch. It is not released and still being built.** Of the three answers, only "what did it cost, for the sessions I ran myself" works
+today. The rest is `gauge report`, which comes last in [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md).
+The released version is on [`main`](https://github.com/ramboz/gauge/tree/main).
 
-> Status: v1. The first release is `v1.0.0-beta.1`, a GitHub pre-release made by
-> release-please.
+| Command | Answers | State |
+|---|---|---|
+| `gauge report` | for each slice that [hopper](https://github.com/ramboz/hopper/tree/v0-lean) built: its state, tries and cost | not built yet |
+| `gauge spend` | where did the spending of my own sessions go? | works |
+| `gauge status` | will each release hold? | works, parked |
+| `gauge statusline` | the same in one line, for Claude Code | works, parked |
+
+"Parked" means that it stays as it is and gets nothing new.
+
+## Who it is for
+
+For one person who has agents build things in one or more projects. If you only want to know what one session cost, your agent can tell you that itself.
+
+## Set-up
+
+You need git and Python 3.9 or later. There is no release of this branch, so you run it from a clone:
 
 ```sh
-python3 -m gauge --help        # or bin/gauge --help
+git clone --branch v1-lean https://github.com/ramboz/gauge.git ~/gauge-lean
 ```
 
-Python 3.9 or later, standard library only.
+List your projects in `~/.config/gauge/config.json`, or in the file that `$GAUGE_CONFIG` names:
+
+```json
+{"version": 1, "projects": [{"id": "owner/name", "path": "~/code/name"}]}
+```
+
+Then:
+
+```sh
+python3 ~/gauge-lean/bin/gauge spend
+```
+
+The first run fetches one file from jig, `cost.py` at a fixed commit, and reads all your session logs, which can take minutes. Later runs read only what is new. If
+gauge can't report, for instance as there is no list of projects, it says why and exits with 2.
+
+To remove gauge, delete the clone, the list and the folder `gauge` in your user cache.
 
 ## `gauge spend`
 
@@ -29,49 +53,29 @@ gauge spend [--by DIMS] [--since YYYY-MM-DD] [--host claude|copilot|codex]
             [--project OWNER/NAME] [--json | --md]
 ```
 
-`DIMS` is a comma list of `project`, `activity`, `release`, `spec`, `slice`, `host`,
-`model`, `agent`, `skill`, `session`, `month`. The default is `project,activity`.
-Markdown (`--md`) is the default output: one table per host, plus the evidence shares.
+`DIMS` is a comma list of `project`, `activity`, `release`, `spec`, `slice`, `host`, `model`, `agent`, `skill`, `session` and `month`. Without it you get
+`project,activity`.
 
-Each host is reported in its own unit: Claude Code in USD, Copilot CLI in credits,
-Codex in tokens. Units are never added together.
+- Each host has its own table and unit: Claude Code in USD, Copilot CLI in credits, Codex in tokens. They are never added together.
+- What can't be tied to anything is `unattributed`.
+- A session that the host hasn't priced yet is counted in `not_yet_priced`, never as zero.
 
-- A dimension with no value shows as `unattributed`.
-- A session the host hasn't priced yet is counted in `not_yet_priced`, never as zero.
-- `agent` reads `main` for the main agent. Spend the host never itemised reads
-  `unattributed`.
-- A host with no spend has `total: null` and the text "no spend found".
-
-`--json` prints one object, the contract for other tools:
+`--json` prints one object:
 
 ```json
-{"v": 1, "by": ["release", "slice"],
+{"v": 1, "by": ["spec", "slice"],
  "hosts": {
   "claude": {"unit": "usd", "total": 1.5, "sessions": 2,
-             "groups": [{"key": {"release": "checkout-v2", "slice": "007-02"},
+             "groups": [{"key": {"spec": "007", "slice": "007-02"},
                          "amount": 1.2, "share": 0.8, "calls": 3, "sessions": 1}],
              "item_sources": {"tag": 0.8, "request": 0.2},
              "activity_sources": {"tag": 0.8, "subagent": 0.15, "guess": 0.05},
-             "not_yet_priced": 1},
-  "copilot": {"unit": "credits", "...": "..."},
-  "codex": {"unit": null, "total": null, "sessions": 0, "groups": [],
-            "item_sources": {}, "activity_sources": {}, "not_yet_priced": 0}},
+             "not_yet_priced": 1}},
  "warnings": []}
 ```
 
-- `item_sources` gives the share of the amount resting on each kind of spec and slice
-  evidence: `tag`, `run`, `branch`, `trailer`, `file`, `request` or `none`.
-- `activity_sources` does the same for activity.
-
-Spend comes from jig's `cost.py` at a pinned commit (set `GAUGE_COST_PY` to use a jig
-checkout instead). Projects come from the registry, read from `$GAUGE_CONFIG`, else
-`~/.config/gauge/config.json`:
-
-```json
-{"version": 1, "projects": [{"id": "owner/name", "path": "~/code/name"}]}
-```
-
-Exit code 2 means gauge can't report: no registry, or `cost.py` missing or failing.
+`item_sources` says how much of the amount rests on which evidence for its spec and slice: `tag`, `run`, `branch`, `trailer`, `file`, `request` or `none`.
+`activity_sources` does the same for the activity.
 
 ## `gauge status`
 
@@ -79,76 +83,31 @@ Exit code 2 means gauge can't report: no registry, or `cost.py` missing or faili
 gauge status [--project OWNER/NAME] [--history-days N] [--json | --md]
 ```
 
-For each registered project, `gauge status` lists its shaper releases, plus any release
-its specs link to that has no plan file. Each release shows:
-
-- progress: done of total slices, from the specs whose `release:` names it;
-- a forecast and its RAG colour (ADR-0012, ADR-0013, ADR-0018);
-- its spend per host.
-
-The forecast is computed from the release's progress history in git (`--history-days`,
-default 120) and the targets in the registry: `deadline` and `appetiteWindow`, each a
-date or `unknown`. It is one of:
-
-- `on_track` or `at_risk` against a deadline;
-- `within-appetite` or `over-appetite` against an appetite window;
-- `advancing` or `stalled` with no target;
-- `closed` once shipped or dropped;
-- `unknown`, with a reason.
-
-A project with no plans reads `unknown (no-release-plan)`. The attention queue then
-orders every open release, across projects, by tier, with the reasons that put it
-there. If spend can't be read, `status` still reports, with spend `unknown` and a
-warning.
+For projects with release plans in `docs/releases/`, written with shaper: how many slices of each release are done, whether it will make its date, a colour, what it cost, and
+a list of what needs attention first. Dates come from the list of projects (`deadline`, `appetiteWindow`). Without enough history the forecast is `unknown`, with
+the reason.
 
 ```json
 {"v": 1,
  "projects": [{"id": "acme/shop", "specs": 2, "slices": 2,
-               "spend": {"claude": {"unit": "usd", "amount": 1.5}},
-               "not_yet_priced": {"claude": 1},
-               "releases": [{"slug": "checkout-v2", "title": "Checkout v2",
-                             "status": "committed", "plan": true,
-                             "progress": {"done": 1, "total": 2, "pct": 50,
-                                          "scope_change": 0},
-                             "forecast": "unknown", "reason": "insufficient-history",
-                             "rag": "gray",
+               "releases": [{"slug": "checkout-v2", "status": "committed",
+                             "progress": {"done": 1, "total": 2, "pct": 50, "scope_change": 0},
+                             "forecast": "unknown", "reason": "insufficient-history", "rag": "gray",
                              "spend": {"claude": {"unit": "usd", "amount": 1.5}}}]}],
  "attention": [{"project": "acme/shop", "release": "checkout-v2", "tier": 4,
                 "reasons": [{"source": null, "reason": "no signal"}]}],
  "warnings": []}
 ```
 
-`progress.scope_change` is the change in the release's slice count over the last 14
-days (`null` with no history). Markdown shows it next to progress when it isn't zero, as
-`, scope +9`. A project without plans also carries `"forecast": {"forecast": "unknown", "reason":
-"no-release-plan", "rag": "gray"}`. Spend and `not_yet_priced` are `null` when spend
-can't be read.
-
-## Install on a host
-
-gauge ships as a plugin for Claude Code, Codex and GitHub Copilot CLI. Each plugin holds
-the `gauge` CLI and a `gauge` skill, which runs the CLI and shows its tables in the chat.
-The packages under `hosts/` are generated from `gauge/` and `skills/gauge/` by
-`python3 scripts/build_host_packages.py`; never edit `hosts/` by hand.
-
-- Claude Code: `claude plugin marketplace add ramboz/gauge`, then
-  `claude plugin install gauge@gauge`.
-- Copilot CLI: `copilot plugin marketplace add ramboz/gauge`, then
-  `copilot plugin install gauge@gauge`.
-- Codex: `codex plugin marketplace add ramboz/gauge`, then `codex plugin add gauge@gauge`.
+This example is shortened: there are a few more keys.
 
 ## Claude Code statusline
 
-`gauge statusline` prints one line for Claude Code's statusline: the release you're
-working on, its progress, its forecast and RAG, and its spend so far. For example:
+`gauge statusline` prints one line on the release you are working on, or on the project's spending if there is none:
 
 ```text
 gauge · checkout-v2 1/2 · 🟢 on_track · claude $1.50
 ```
-
-The release is the one named by a `hopper/NNN-MM` branch's slice, otherwise the
-project's only open release. Otherwise the line shows the project's spend. Outside a
-registered project it prints nothing.
 
 A plugin cannot set a statusline, so add it yourself to `~/.claude/settings.json`:
 
@@ -161,35 +120,27 @@ A plugin cannot set a statusline, so add it yourself to `~/.claude/settings.json
 }
 ```
 
-Point `command` at your gauge: a clone's `bin/gauge`, or the installed plugin's. Ask the
-`gauge` skill for the snippet and it fills in the installed path. That path includes the
-plugin version, so update it after an upgrade.
+The line comes from a cache in `<user cache>/gauge/statusline/`. Once it is 15 minutes old, it shows its age, such as `· 20m`, and is refreshed in the background. Until
+the first one is ready you see `gauge · owner/name · …`. `--live` works it out now. It reads the last 90 days, and ends with `· 90d` if there is more.
 
-Working the line out takes seconds to minutes, so gauge serves it from a cache in
-`<user cache>/gauge/statusline/`, one line per project and branch. Once a line is
-15 minutes old, gauge shows it with its age, such as `· 20m`, and refreshes it in the
-background. Until the first refresh finishes, the line reads `gauge · owner/name · …`.
-`gauge statusline --live` works the line out now, without the cache.
+## Honest limits
 
-The line reads only the last 90 days of history and spend, or from the release's start
-when that is more recent. It ends with `· 90d` when older history was left out.
+- **What the lean hopper's workers cost is not in `gauge spend` or `gauge status`.** Those workers leave no session log. Their cost is in hopper's log,
+  which `gauge report` will read.
+- **Amounts are what the host reported.** With a subscription that is an estimate, not a bill.
+- **Tying a session to a slice is a best guess** when only the text of the request points to it. The report says how much rests on that.
+- **It needs the session logs.** What the host has deleted is not counted.
 
 ## Read more
 
-- Release plan: [docs/releases/gauge-v1.md](docs/releases/gauge-v1.md)
-- Why it looks like this: [docs/research/gauge-modernization.md](docs/research/gauge-modernization.md)
-- Decisions:
-  - [ADR-0019: spend and release lens](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md)
-  - [ADR-0020: Python standard library](docs/decisions/adr-0020-python-stdlib-runtime.md)
-  - [ADR-0021: the host is the UI](docs/decisions/adr-0021-host-is-the-ui.md)
-  - [ADR-0022: spend from jig's cost.py](docs/decisions/adr-0022-spend-record-and-attribution.md)
-  - [ADR-0023: jig v3 plugin and sibling tooling](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md)
-- Specs: [docs/specs/](docs/specs/)
+| Page | What it answers |
+|---|---|
+| [Vision](docs/product-vision.md) | Why gauge exists, and what it won't become |
+| [Architecture](docs/architecture.md) | Where the numbers come from, and what isn't seen |
+| [AGENTS.md](AGENTS.md) | How to work on gauge |
+| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
 
-## Provenance and license
+Other pages in `docs/` describe earlier versions, such as [the plan of version 1](docs/releases/gauge-v1.md).
 
-The original POC and design were created by
-**[@Kyarha](https://github.com/Kyarha)** and shared through
-[Jig issue 91](https://github.com/ramboz/jig/issues/91). gauge preserves that
-provenance. The original author and gauge contributors release the project under the
-[MIT License](LICENSE).
+The first version and its design were made by **[@Kyarha](https://github.com/Kyarha)** and shared in
+[jig issue 91](https://github.com/ramboz/jig/issues/91). License: [MIT](LICENSE).

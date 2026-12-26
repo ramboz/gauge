@@ -1,80 +1,31 @@
 # Conventions
 
-> **Changes to this file require the owner's explicit approval.** This version was
-> rewritten for gauge v1 (Python, jig v3) with the owner's approval of 2026-12-17.
-
-Each rule is given as **Rule**, **Why** and **How to apply**.
+> **Changes to this file need the owner's approval.** Shortened for the lean version on 2026-12-25, with the owner's approval of the
+> [lean plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md). How to work on this branch is in [AGENTS.md](../AGENTS.md).
 
 ## Product
 
-**Rule:** Never write to configured source repositories, host session logs, servo's
-ledger or hopper's passes file.
-**Why:** gauge is an observer. Its readers must be able to trust that running it changes
-nothing.
-**How to apply:**
-- Adapters only read.
-- Tests that touch a source check that it is unchanged afterwards (`git status --porcelain`,
-  or byte comparisons).
-
-**Rule:** Keep provenance and unknown states. An unknown value is never reported as zero
-or as healthy.
-**Why:** A silent zero or a guessed value misleads more than a gap does.
-**How to apply:**
-- A null dimension is reported as `unattributed`, with its share.
-- A forecast without evidence reads `unknown`, with a reason.
-- Every spend figure names the source of its attribution.
-
-**Rule:** Targets (deadlines, appetite windows) are curated by hand, never parsed from
-prose.
-**Why:** Inference from prose was wrong once already (ADR-0011, ADR-0018).
-**How to apply:**
-- Targets come only from the registry.
-- Release-plan appetite and handoff text are shown as they are, never mined.
+- **Never write to what gauge reads:** projects, session logs, other tools' files, GitHub. A test that touches a source checks that it is unchanged afterwards.
+- **An unknown value is never shown as zero or as healthy.** It reads `unknown` or `unattributed`, with the reason or its share. Every amount keeps its
+  provenance: the report says which evidence it rests on.
+- **No price table, and no converting between units** (ADR-0022).
+- **Deadlines and time windows come from the registry only**, never from the text of a plan (ADR-0011, ADR-0018). This is about the parked forecasts.
 
 ## Code
 
-**Rule:** Python 3.9+, standard library only, no runtime dependencies (ADR-0020).
-**Why:** It installs anywhere the siblings do, with nothing to break.
-**How to apply:**
-- No third-party imports in `gauge/`.
-- Keep 3.9 syntax (`ruff` `target-version = "py39"`).
-- CI runs 3.9 and 3.12.
-
-**Rule:** Tests use pytest, and lint uses ruff (`ruff.toml`).
-**Why:** These are the same tools jig, servo and hopper use.
-**How to apply:**
-- Write a test first, per acceptance criterion.
-- Use synthetic fixtures under `test/fixtures/`.
-
-## Specs and decisions
-
-**Rule:** Work follows jig v3, installed as a plugin, never copied (ADR-0023).
-**Why:** One workflow across the pegboard, with gates CI can re-check.
-**How to apply:**
-- Specs and slices live in `docs/specs/NNN-name/` with numbered acceptance criteria.
-- Commits carry `Jig-Spec` / `Jig-Bug` and `Jig-Review` trailers.
-- `jig lint` stays clean.
-- Only the owner marks a spec or slice `ready`.
-
-**Rule:** Closed ADRs are never edited. A change of mind is a new ADR that supersedes or
-narrows the old one.
-**Why:** The record must show what was decided, and when.
-**How to apply:** Add `docs/decisions/adr-NNNN-<slug>.md` with status `Proposed`. Only
-the owner accepts it.
-
-## Git
-
-**Rule:** Conventional commit titles with a scope, for example `feat(spend): …` or
-`docs(specs): …`.
-**Why:** release-please reads them, and pull-request titles are gated the same way.
-**How to apply:** Use the types `feat`, `fix`, `perf`, `docs`, `chore`, `refactor`,
-`test`, `build` and `ci`. Start the subject in lowercase, with no trailing period.
+- Python 3.9 or later, only the standard library (ADR-0020).
+- Tests with pytest, one or more for each acceptance criterion, written first and seen to fail. Style with ruff (`ruff.toml`).
+- Test data is invented and lives in `test/fixtures/`.
 
 ## Data
 
-**Rule:** Never commit or log secrets. Private portfolio data is sensitive.
-**Why:** Spend, transcripts and project lists are private to the owner.
-**How to apply:**
-- No real transcripts, prompts or user paths in fixtures or tests.
-- Reports never print a session's working folder.
-- The registry lives outside the repo (`~/.config/gauge/` or `$GAUGE_CONFIG`).
+- No secret in a commit or a log.
+- Session logs, prompts, costs and lists of projects are sensitive. None of them, and no path from someone's computer, goes into a test, a page or a commit.
+- Reports never print the folder of a session.
+
+## Decisions and commits
+
+- An old decision file is never edited. A change of mind is a new file that says what it replaces. Only the owner accepts it.
+- Commit titles are conventional, with a scope: `feat(spend): …`, `docs(specs): …`. Lower case after the colon, no full stop at the end.
+
+The workflow of jig v3 (trailers, `jig check`, `jig teeth`) doesn't apply on this branch.

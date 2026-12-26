@@ -78,9 +78,6 @@ def test_jig_ref_matches_the_plugin_pin():
     settings = json.loads((ROOT / ".claude/settings.json").read_text())
     assert settings["extraKnownMarketplaces"]["jig-v3"]["source"]["ref"] == JIG_TAG
     assert f"# tag {JIG_TAG}" in text("jig-check.yml")
-    agents = (ROOT / "AGENTS.md").read_text()
-    assert f"copilot plugin marketplace add ramboz/jig#{JIG_TAG}" in agents
-    assert f"codex plugin marketplace add ramboz/jig#{JIG_TAG}" in agents
 
 
 def test_actions_match_hopper_versions():

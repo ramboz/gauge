@@ -35,10 +35,6 @@ def test_settings_file_is_tracked_but_local_claude_state_is_not():
 def test_agents_guide_and_claude_pointer():
     text = (ROOT / "AGENTS.md").read_text()
     for needle in (
-        "claude plugin install jig-v3@jig-v3",
-        f"copilot plugin marketplace add ramboz/jig#{JIG_TAG}",
-        f"codex plugin marketplace add ramboz/jig#{JIG_TAG}",
-        "Jig-Spec",
         "Python 3",
         "read-only",
         "price table",

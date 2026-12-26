@@ -1,78 +1,65 @@
-# gauge: agent guide
+# gauge: guide for agents
 
-gauge is the pegboard's read-only lens on AI spend and releases. It reports where spend
-went, by project, activity, release (shaper), spec and slice (jig). It also reports
-whether each release will hold: progress, forecast, RAG health and an attention queue.
-Read [README.md](README.md) for the overview.
+You are on `v1-lean`, the branch where gauge is fitted to the leaner jig, servo and hopper. It is not released.
+
+## What gauge does
+
+It is a command-line tool that only reads. It reports what was built, what it cost and what is stuck. For work that hopper did, that will be `gauge report`, which is not
+built yet. For your own sessions, `gauge spend` shows today where the spending went. It is one of four tools: jig guides, servo judges pull requests, hopper runs
+workers, gauge reports.
+
+## What gauge never does
+
+- It is read-only: it never writes to a project, a session log, another tool's files or GitHub.
+- It never starts, judges or merges anything.
+- It has no price table and never converts units. Amounts are what the host reported.
+- It never shows an unknown value as zero or as healthy.
 
 ## Read first
 
-| Document | Why |
+| File | For |
 |---|---|
-| [docs/releases/gauge-v1.md](docs/releases/gauge-v1.md) | Release plan: appetite, no-gos, cutline |
-| [docs/decisions/](docs/decisions/) | ADRs. 0019–0023 set the v1 shape; 0001–0018 are history |
-| [docs/specs/](docs/specs/) | Specs and slices, in jig v3 format (017 onwards is v1) |
-| [docs/conventions.md](docs/conventions.md) | Rules. Edits need the owner's approval |
-| [docs/research/gauge-modernization.md](docs/research/gauge-modernization.md) | Why v1 looks like this |
+| [The plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md), in jig | What is being built across the four tools, and what must stay. It wins over everything older |
+| [The status](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/status.md), in jig | What is done and what is next |
+| [docs/architecture.md](docs/architecture.md) | The commands, the modules, what the older commands don't see |
+| [docs/conventions.md](docs/conventions.md) | Rules for the product, the code and the data. Only the owner changes it |
+| [docs/lean/decisions.md](docs/lean/decisions.md) | Which earlier decisions still hold |
 
-## How we build: jig v3 as a plugin
+These, the [README](README.md) and the [vision](docs/product-vision.md) are current. **All other pages in `docs/`, the specs up to 024 included, describe gauge 1 beta or
+older.** Don't follow them, and don't correct them.
 
-jig is installed as a plugin, never copied into this repo (ADR-0023).
+## What to work on
 
-- **Claude Code:** `.claude/settings.json` declares the `jig-v3` marketplace, pinned to a
-  release tag, and enables `jig-v3@jig-v3`.
-  1. Trust the folder when asked.
-  2. Install the plugin once per clone:
-     `claude plugin install jig-v3@jig-v3 --scope project`.
-  3. Run `/reload-plugins` or start a new session.
-  Cloud sessions ignore marketplaces that a repo declares. Add the plugin to your
-  claude.ai account instead.
-- **GitHub Copilot CLI:**
-  `copilot plugin marketplace add ramboz/jig#v3.0.0-beta.14`, then
-  `copilot plugin install jig-v3@jig-v3`.
-- **Codex:** `codex plugin marketplace add ramboz/jig#v3.0.0-beta.14`, then
-  `codex plugin add jig-v3@jig-v3`.
+`gauge report` is step 6 of the plan, and comes after hopper's log exists. It needs a spec first: the next number is 025. Forecasts, `gauge status` and the statusline are
+parked: keep them working, and add nothing.
 
-Run `jig where` once to print the exact `jig` command path for your host.
+## How to work here
 
-The workflow:
+The plan replaces the old jig workflow on this branch.
 
-1. **Features:** the `spec` skill writes `docs/specs/NNN-name/` with numbered acceptance
-   criteria. Then, per slice:
-   - `build`: test first, commit with a `Jig-Spec: NNN-MM` trailer;
-   - a fresh `review`: adds the `Jig-Review` trailer;
-   - set `status: done`.
-2. **Bugs:** the `fix` skill, with `jig teeth` proving the test fails before the fix.
-3. **Decisions:** the `decide` skill, in `docs/decisions/`.
-4. `jig lint` stays clean, and `jig check --turn` must print `jig check: ok` before you
-   say a turn is done.
-5. Only the owner moves a spec or slice from `draft` to `ready`.
+1. Take a slice that is `ready`. Read it, its `spec.md` and the decisions it touches.
+2. Write a failing test for each criterion, see it fail for the right reason, then write the least code that passes it.
+3. Run the tests and ruff. A result that you haven't seen is not a pass, and what can't be determined is reported as unknown.
+4. A fresh agent that hasn't seen your reasoning reviews the change against the slice, at most twice.
+5. Set the slice to `done`. If the slice was wrong or silent somewhere, say what you chose under `## Notes`. Never weaken a criterion quietly.
+6. Commit in small steps, in conventional form with a scope, and push to `v1-lean`.
 
-When upgrading jig, bump the marketplace `ref` in `.claude/settings.json`, `JIG_REF`
-in `.github/workflows/jig-check.yml` and the Copilot and Codex commands above together.
-The `cost.py` pin in `gauge/cost.py` (commit and SHA-256) moves on its own.
+If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it. New decisions
+start at 0025; old files are not edited.
 
-## Stack
+**No old workflow here:** no `Jig-*` trailers, no `jig check`, no `jig teeth`. `.claude/settings.json` still turns on the `jig-v3` plugin. Where its messages ask for
+trailers or a check, this file counts. If a hook refuses something, don't work around it: tell the owner.
 
-- Python 3.9+, standard library only (ADR-0020). CI (slice 017-03) runs 3.9 and 3.12, and
-  `jig check --pr --strict`: an unreviewed slice or an unproven bug fix fails the PR.
-- Tests with pytest under `test/`.
-- ruff, configured in `ruff.toml`.
-- The package is `gauge/`; the CLI is `python3 -m gauge` or `bin/gauge`.
-- Synthetic fixtures live in `test/fixtures/pegboard/`. Never commit real transcripts,
-  prompts or paths from a user's machine.
+**Not allowed:** changing another branch, tagging, releasing, force-pushing, getting past a failed check or a branch rule, and committing real session logs,
+prompts, costs, secrets or paths from someone's computer.
 
-## Boundaries
+## Tests
 
-- **Read-only:** gauge reads source repositories, host session logs, servo's ledger and
-  hopper's passes. It never writes to any of them.
-- **No price table:** spend stays in each host's own unit (USD, credits, tokens). It
-  comes from jig's `v3/tools/cost.py` at a pinned commit, which is never copied here
-  (ADR-0022).
-- **Unknown, never zero:** values gauge can't attribute are reported as `unattributed`,
-  with their share. Sessions the host hasn't priced yet are reported as not priced. A
-  forecast without evidence reads `unknown`, with a reason.
-- **Targets are curated:** deadlines and appetite windows live in the registry. They are
-  never parsed from release-plan prose.
-- **The host is the UI** (ADR-0021): `--json` for tools, `--md` for people. No server and
-  no HTML.
+```bash
+python3 -m pytest -q                              # under a minute
+uvx ruff@0.15.17 check .                          # style
+python3 scripts/validate_manifests.py
+python3 scripts/build_host_packages.py --check    # after a change in gauge/ or skills/, run it without --check first
+```
+
+Python 3.9 has to work, with only the standard library. Pushing to this branch runs nothing on GitHub, so run the tests yourself.

@@ -1,100 +1,60 @@
-> Status: Active, for gauge v1 (specs 017–021). Decisions:
-> [ADR-0019](decisions/adr-0019-pegboard-spend-and-release-lens.md) to
-> [ADR-0023](decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md). The Node
-> dashboard this file used to describe was removed by slice 017-01; it remains in
-> `main`'s history.
+# Architecture: gauge
 
-# Architecture: gauge v1
+gauge is one of four small tools that share files, git and GitHub, never code. [jig's architecture page](https://github.com/ramboz/jig/blob/v3-lean/docs/architecture.md)
+has the picture of all four. gauge stands at the end: it reads what the others leave behind, and nothing reads gauge.
 
-## Shape
+Each run reads its sources, joins them in memory and prints a report.
 
-gauge is a command-line tool. Each run reads its sources, joins them in memory, and
-prints a report. It keeps no state: host logs and git history already hold everything it
-needs.
+## Commands
 
-```
-host session logs ─┐
-  (Claude, Copilot,│  jig cost.py --records (pinned commit) ─┐
-   Codex)          ┘                                          │
-jig v3 specs/slices, release:, trailers ─────────────────────┤
-shaper docs/releases/<slug>.md ───────────────────────────────┤──▶ join ──▶ gauge spend  ─┐
-servo ledger + .servo/runs/*.jsonl ───────────────────────────┤        └──▶ gauge status ─┤──▶ --json / --md
-hopper .hopper/passes.jsonl + hopper/* branches ──────────────┤                           │
-registry (~/.config/gauge/config.json or $GAUGE_CONFIG) ──────┘          gauge skill per host (the UI)
-```
+| Command | Answers | Reads | State |
+|---|---|---|---|
+| `gauge report` | what was built, what did it cost, what is stuck | hopper's log, GitHub | **not built**, step 6 of [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md) |
+| `gauge spend` | where did the spending go | session logs of Claude Code, Codex and Copilot CLI, specs, git | works |
+| `gauge status` | will each release hold | release plans, specs, git, spending | works, parked |
+| `gauge statusline` | one line on the release you work on | as `status` | works, parked |
 
-## Modules (package `gauge/`)
+"Parked" means that the code stays, is tested, and gets no new features.
 
-| Module | Role | Spec |
-|---|---|---|
-| `cli.py` | Arguments, exit codes (2 = can't report), output format | 017-01, 019, 020 |
-| `registry.py` | Projects, their folders and curated targets; `project_for(path)` | 018-01 |
-| `jig.py` | Specs and slices (`jig status --json`, else frontmatter), `release:`, `done_at`, trailers | 018-02 |
-| shaper adapter | Release title and status; appetite text shown, never parsed | 018-03 |
-| servo adapter | Run ledger folded per `run_id`; gate logs | 018-04 |
-| hopper adapter | Pass records; claim branches | 018-05 |
-| cost runner | Runs jig's `cost.py --records` at a pinned commit; validates records against spend-record v1 | 018-06 |
-| join and rollup | Attribution precedence; per-host rollups with source shares | 019 |
-| history, forecast and attention | Release progress from git; forecast tiers and RAG; attention queue | 020 |
+### What is known about `gauge report`
 
-Every adapter is a plain function from files or a command to dicts. There is no plugin
-system, and no cache of results unless a measured run turns out too slow. Two things are
-cached, both in gauge's user cache folder:
+For each slice built: its state, its tries and its cost. The state of a pull request comes from GitHub, tries and costs from hopper's log.
+[hopper's spec 004](https://github.com/ramboz/hopper/blob/v0-lean/docs/specs/004-unattended-run/spec.md) says what is in that log and that `hopper status --json`
+gives the same as data. The spec of `gauge report` is still to be written.
 
-- jig's pinned `cost.py`, checked against its SHA-256;
-- each session log as `cost.py` parsed it (`cost.py --cache`, jig spec 155), because
-  reading every log took minutes (bug 005). `cost.py` decides when an entry still holds,
-  and gauge's output is the same with or without it.
+### What the older commands don't see
 
-## Join keys
+They were made for the earlier jig v3, servo v1 and hopper v0, and they read those tools' files: hopper's `.hopper/passes.jsonl` and servo's ledger. The lean hopper
+and servo write neither, and hopper's workers leave no session log. So `gauge spend` and `gauge status` don't include what the lean hopper's workers cost.
+Your own sessions are counted as before.
 
-| Key | Produced by | Joins |
-|---|---|---|
-| slice id `NNN-MM` | jig, hopper, servo `goal`, `jig tag item=` | spend → slice → spec |
-| spec `NNN` → `release:` slug | jig | spec → shaper release |
-| session id | host logs, servo ledger `observe` | spend → servo run |
-| `PEGBOARD_RUN_ID` | servo `ready launch`; hopper pass record | run → slice |
-| branch `hopper/NNN-MM` | hopper claim; host logs' git branch | session → slice |
-| `Jig-Spec` trailer | commits | commit → slices |
-| folder (`cwd`) | host logs | session → project (registry) |
+## Code in `gauge/`
 
-Attribution precedence, strongest first (ADR-0022): `jig tag item=`, then run id, then
-claim branch, then `Jig-Spec` trailer, then a spec or slice file touched, then the
-request text, then none. Release is set only through the spec's `release:`.
+| Module | What |
+|---|---|
+| `cli.py` | arguments, exit codes (2 means that gauge can't report), output |
+| `registry.py` | the projects, from `$GAUGE_CONFIG` or `~/.config/gauge/config.json` |
+| `cost.py` | runs jig's `cost.py` at a pinned commit, and checks its records against `schemas/` |
+| `jig.py` | specs and slices, and what git says of them |
+| `spend.py`, `rollup.py` | tie spending to slices, and add it up |
+| `hopper.py`, `servo.py` | read the files of hopper v0 and servo v1 |
+| `shaper.py`, `history.py`, `forecast.py`, `attention.py`, `status.py`, `statusline.py` | releases, forecasts and the statusline (parked) |
 
-## Data contracts
+`skills/gauge/` is the skill that runs the commands in a chat. `hosts/` holds the packages for Claude Code, Codex and Copilot CLI, generated by
+`scripts/build_host_packages.py` and never edited by hand. Python 3.9 or later with only the standard library.
 
-- `schemas/spend-record-v1.schema.json`: one spend record, as `cost.py --records` emits
-  it and gauge completes it. Unpriced sessions come as separate `kind: unpriced` lines.
-- `jig status --json` version 1 (jig spec 139).
-- servo's ledger lines (`launch`, `observe`, `settle`) and gate-log lines.
-- hopper's pass record (hopper 001-03; the `started` line, `publish` and `pr` come from
-  001-04, still a draft). gauge reads it tolerantly, and counts a `started` line and its
-  later line as one pass.
-- The registry: `{"version": 1, "projects": [{"id", "path", "deadline"?, "appetiteWindow"?}]}`.
+## How spending is tied to a slice
 
-## Trust boundaries
+The strongest evidence wins (ADR-0022): a `jig tag` in the session, the run, the branch `hopper/<slice>`, a commit trailer, a slice file that was touched, the text
+of the request. The lean jig has neither tags nor trailers, so on lean projects it is the branch, the files or the request. What fits none is `unattributed`. The report says
+how much rests on which evidence.
 
-- **Sources are read, never written.** Git is only read (`log`, `ls-remote`). servo's
-  `reconcile` is never called, because it appends to the ledger.
-- **`cost.py` is third-party code from a pinned jig commit.** It runs with the user's
-  rights over their own host logs. Its output is validated before use; a missing or
-  incompatible copy exits 2 rather than reporting zero.
-- **Private data:**
-  - The registry and all reports stay on the owner's machine.
-  - Fixtures are synthetic.
-  - Reports omit working folders.
+## What gauge trusts
 
-## Testing
+- **Sources are read, never written.** Of git it uses only commands that read.
+- **`cost.py` is code from a pinned commit of jig**, checked by its SHA-256. Its records are checked before use. If it is missing or doesn't fit, gauge exits with 2 and
+  doesn't report zero.
+- **Private data stays on the computer.** The list of projects and all reports are the owner's. Test data is invented.
+- gauge writes only to its own cache folder: the pinned `cost.py`, session logs already read, and the statusline.
 
-- pytest over synthetic fixtures (`test/fixtures/pegboard/`), and temporary git
-  repositories built inside the tests.
-- Fake `jig` and `cost.py` commands stand in for the real ones; tests run the real ones
-  only when they are configured.
-- CI runs the tests on Python 3.9 and 3.12, plus ruff, `jig lint` and `jig check --pr --strict`.
-
-## Packaging
-
-One source tree, with committed host packages for Claude Code, Codex and Copilot CLI
-generated from it, and one release zip per host via release-please (spec 021, copied
-from hopper).
+Which earlier decisions still hold is in [decisions.md](lean/decisions.md).
