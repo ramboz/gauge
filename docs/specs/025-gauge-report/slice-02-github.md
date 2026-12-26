@@ -23,7 +23,9 @@ status: done
 
 ## Notes
 
-- **By whom (2).** hopper merges with the owner's login, so GitHub names the owner either way. That it was hopper comes from the log.
+- **By whom (2).** hopper merges with the owner's login, so GitHub names the owner either way. The log's `merged` alone doesn't tell either: a later run of hopper also
+  writes it when somebody else has merged. It was hopper if the slice was `reviewed` just before, and the two times are at most two minutes apart. Without GitHub the
+  report names nobody.
 - **A merged decision** isn't a built slice. Its state is `merged`, `decision` is true, and the text says "only a proposed decision". After it, and after a closed
   pull request, the report says to delete the branch, as hopper doesn't start a slice while its branch exists.
 - **Which pull requests (1)** is a search of GitHub for branches that start with `hopper/`, at most 200. A new one may take a moment to be found. The report then says

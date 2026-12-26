@@ -99,7 +99,7 @@ def pr(
         "headRefName": f"hopper/{slice_id}",
         "labels": [{"name": x} for x in labels],
         "createdAt": "2026-03-01T22:12:00Z",
-        "closedAt": None,
+        "closedAt": "2026-03-01T23:00:00Z" if state == "CLOSED" else None,
         "mergedAt": None,
         "mergedBy": None,
         "statusCheckRollup": checks,
@@ -190,7 +190,7 @@ PR = ev(12, "001-01", "pr", pr=f"{URL}7", pull=7)
     "lines, state, words",
     [
         (built(0, "001-01", 7), "waiting", "merge it"),
-        (built(0, "001-01", 7, last="merged"), "merged", "by hopper"),
+        (built(0, "001-01", 7, last="merged"), "merged", "Merged: 1"),
         (
             [CLAIM, *run(0, "001-01", 1, 1), ev(12, "001-01", "stopped", pr=f"{URL}7", pull=7)],
             "waiting",
@@ -404,7 +404,7 @@ def test_it_asks_once_and_only_reads(shop):
 
 def test_github_counts_where_the_log_is_behind(shop):
     shop.log(*built(0, "001-01", 7), *built(0, "001-02", 8, last="merged"))
-    shop.gh(merged(7, "001-01"), merged(8, "001-02"))
+    shop.gh(merged(7, "001-01"), merged(8, "001-02", when=at(26).isoformat()))
     first, second = shop.data()["slices"]
     assert (first["state"], first["merged_by"], first["state_from"]) == (
         "merged",
@@ -535,6 +535,7 @@ def test_a_pull_request_that_github_doesnt_show(shop):
         ({"raw": "<html>"}, "can't be read"),
         ({"raw": '{"a": 1}'}, "can't be read"),
         ({"raw": '[{"number": 1}]'}, "can't be read"),
+        ({"raw": json.dumps([pr(7, "001-01", "CLOSED", closedAt=None)])}, "can't be read"),
     ],
 )
 def test_without_github_the_log_is_enough(shop, answer, why):
@@ -699,3 +700,64 @@ def test_a_check_that_is_queued_again_hasnt_passed(shop):
     pull["statusCheckRollup"].append(queued)
     shop.gh(pull)
     assert shop.one()["checks"]["servo"] == "pending"
+
+
+# hopper logs why a run ended early, and a pull request that somebody else closed or merged
+
+
+LIMIT_REACHED = "the day's limit: $8.60 of $10.00 is used\nand the next run may cost $1.50"
+
+
+def test_a_run_that_ended_early_is_told_near_the_top(shop):
+    shop.log(*built(0, "001-01", 7), ev(40, None, "ended", reason=LIMIT_REACHED))
+    data = shop.data()
+    assert data["stopped_early"] == {"at": at(40).astimezone().isoformat(), "reason": LIMIT_REACHED}
+    assert (data["unreadable_lines"], data["unknown_kinds"]) == (0, {})
+    assert data["cost"]["total"]["complete"] and [s["slice"] for s in data["slices"]] == ["001-01"]
+    when = f"{at(40).astimezone():%Y-%m-%d %H:%M}"
+    third = report.text(data).split("\n")[2]
+    assert third == f"hopper stopped early at {when}: {LIMIT_REACHED}".replace("\n", "; ")
+    assert "hopper stopped early" in shop.text(since=at(500))
+
+
+def test_only_the_last_early_end_counts_and_only_if_no_work_came_after_it(shop):
+    first, last = (ev(m, None, "ended", reason=f"no login {m}") for m in (30, 40))
+    shop.log(*built(0, "001-01", 7), first, last, "{torn", ev(41, "001-01", "paused"))
+    text = shop.text()
+    assert "no login 40" in text and "no login 30" not in text
+    shop.log(first, *built(50, "001-01", 7))
+    assert shop.data()["stopped_early"] is None and "stopped early" not in shop.text()
+
+
+def test_an_early_end_alone_or_without_a_reason(shop):
+    shop.log(ev(40, None, "ended", reason="\x1b[2Jno servo.json"))
+    assert "no servo.json" in shop.text() and "\x1b" not in shop.text()
+    shop.log(ev(40, None, "ended"))
+    assert "no reason given" in shop.text()
+
+
+CLOSED = [*built(0, "001-01", 7)[:-2], ev(300, "001-01", "closed")]
+
+
+def test_a_slice_that_the_log_has_as_closed(shop):
+    shop.log(*CLOSED)
+    row = shop.one()
+    assert (row["state"], row["state_from"]) == ("closed", "log")
+    assert "delete the branch hopper/001-01" in row["next"] and "by the log alone" in shop.text()
+    assert shop.data(since=at(301))["slices"] == []
+    shop.gh(pr(7, "001-01", draft=True))  # opened again
+    assert shop.one()["state"] == "open" and "hopper is done with" in shop.text()
+
+
+@pytest.mark.parametrize("before, minutes, by_hopper", [
+    ("reviewed", 26, True), ("reviewed", 200, False), ("pr", 26, False),
+])  # fmt: skip
+def test_hopper_also_logs_merges_that_werent_its_own(shop, before, minutes, by_hopper):
+    lines = [x for x in built(0, "001-01", 7) if x["what"] not in ("ready", "reviewed")]
+    shop.log(
+        *lines, ev(25, "001-01", before, pr=f"{URL}7", pull=7), ev(minutes, "001-01", "merged")
+    )
+    assert shop.one()["merged_by_hopper"] is None and "by hopper" not in shop.text()
+    shop.gh(merged(7, "001-01", when=at(26).isoformat()))
+    assert shop.one()["merged_by_hopper"] is by_hopper
+    assert ("by hopper" in shop.text(), "by owner" in shop.text()) == (by_hopper, not by_hopper)

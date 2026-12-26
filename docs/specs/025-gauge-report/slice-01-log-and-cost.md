@@ -21,6 +21,8 @@ status: done
 8. `--json` has the same as data. What isn't known is `null` there, never `0`.
 9. Nothing in the project's folder or its `.git` changes, and the report has no path of this computer that gauge itself adds, such as a worker's folder.
 10. Control characters in a reason don't reach the terminal.
+11. If the last line of the log says that a whole run ended early (`ended`, which names no slice), the report says when and why at the top. Any later line of a slice
+    shows hopper at work again, and then it isn't shown.
 
 ## Notes
 
@@ -29,7 +31,8 @@ status: done
 - **`--since` (7)** goes by when a run started, and a run that crosses the moment belongs to the time before it.
 - **A slice that is stuck without a pull request** stays stuck in the report after its branch is deleted, until hopper claims it again. The log doesn't say that a
   branch is gone.
-- Why hopper started nothing more, such as a full day's limit, isn't in the log, so it isn't in the report. hopper is to log it. Until gauge knows that line, it is
-  counted as one of an unknown kind, also if it names no slice.
+- **An early end (11)** is shown however old it is, also with `--since`, as nothing has been built since. After `kill -9` hopper can't log one. A later run that finds
+  nothing to do logs nothing, so the line stays.
+- **A slice that the log has as `closed`** is closed. The time is when hopper saw it.
 - **An unknown kind of line (6)** may have held a cost if it has a `cost`, a `run` or a `cap`.
 - A reason is cut after 400 characters in the text. `--json` has all of it.
