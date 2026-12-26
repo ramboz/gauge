@@ -138,7 +138,7 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 | [Vision](docs/product-vision.md) | Why gauge exists, and what it won't become |
 | [Architecture](docs/architecture.md) | Where the numbers come from, and what isn't seen |
 | [AGENTS.md](AGENTS.md) | How to work on gauge |
-| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
+| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports; its limit on slice states is about to be replaced), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
 
 Other pages in `docs/` describe earlier versions, such as [the plan of version 1](docs/releases/gauge-v1.md).
 

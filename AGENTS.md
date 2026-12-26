@@ -26,7 +26,7 @@ workers, gauge reports.
 | [docs/lean/decisions.md](docs/lean/decisions.md) | Which earlier decisions still hold |
 
 These, the [README](README.md) and the [vision](docs/product-vision.md) are current. **All other pages in `docs/`, the specs up to 024 included, describe gauge 1 beta or
-older.** Don't follow them, and don't correct them.
+older.** Don't follow them, and don't correct them. The decisions that decisions.md calls kept are the exception.
 
 ## What to work on
 
@@ -44,7 +44,7 @@ The plan replaces the old jig workflow on this branch.
 5. Set the slice to `done`. If the slice was wrong or silent somewhere, say what you chose under `## Notes`. Never weaken a criterion quietly.
 6. Commit in small steps, in conventional form with a scope, and push to `v1-lean`.
 
-If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it. New decisions
+If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it, or the coordinator within the plan. New decisions
 start at 0025; old files are not edited.
 
 **No old workflow here:** no `Jig-*` trailers, no `jig check`, no `jig teeth`. `.claude/settings.json` still turns on the `jig-v3` plugin. Where its messages ask for

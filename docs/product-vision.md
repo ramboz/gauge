@@ -23,7 +23,7 @@ only shows spending.
 
 ## Principles
 
-1. **Read only.** gauge never writes to a project, a log or GitHub. Running it changes nothing, so you can run it at any time.
+1. **Read only.** gauge never writes to a project, a log or GitHub. It only keeps a cache of its own, so you can run it at any time.
 2. **Unknown, never zero.** A cost that nobody reported, or work that can't be tied to a slice, is shown as unknown or `unattributed`. It is never left out in
    silence and never counted as nothing.
 3. **No prices of its own.** An amount is what the agent's host reported, in the host's own unit. Units are never converted or added together.
