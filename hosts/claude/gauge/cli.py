@@ -3,9 +3,9 @@
 import argparse
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
 
-from gauge import __version__, cost, registry, rollup, spend, status, statusline
+from gauge import __version__, cost, registry, report, rollup, spend, status, statusline
 
 
 def _dims(text: str) -> list:
@@ -43,11 +43,30 @@ def run_spend(args) -> int:
     return 0
 
 
+def _since(text: str) -> datetime:
+    return datetime.fromisoformat(text).astimezone()
+
+
+def run_report(args) -> int:
+    try:
+        data = report.build(".", args.since)
+    except report.ReportError as e:
+        print(f"gauge: {e}", file=sys.stderr)
+        return 2
+    sys.stdout.write(json.dumps(data, indent=1) + "\n" if args.json else report.text(data))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="gauge", description="Where AI spend went, and whether each release will hold.")
+        prog="gauge", description="What your agents built, what it cost, and what is stuck.")
     parser.add_argument("--version", action="version", version=f"gauge {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    p_report = commands.add_parser(
+        "report", help="what hopper built here, what waits for you, what is stuck, its cost")
+    p_report.add_argument("--since", type=_since, metavar="WHEN",
+                          help="YYYY-MM-DD or YYYY-MM-DDTHH:MM, in local time")
+    p_report.add_argument("--json", action="store_true", help="the same as data")
     p_spend = commands.add_parser("spend",
                                   help="spend by project, activity, release, spec and slice")
     p_spend.add_argument("--by", default=",".join(rollup.DEFAULT_BY),
@@ -77,6 +96,8 @@ def main(argv=None):
                         help="compute the line now, without the cache (slow)")
     p_line.add_argument("--refresh", metavar="JSON", help=argparse.SUPPRESS)  # spec 024
     args = parser.parse_args(argv)
+    if args.command == "report":
+        return run_report(args)
     if args.command == "statusline":
         if args.refresh is not None:
             statusline.refresh(args.refresh, args.today)
@@ -92,14 +113,14 @@ def main(argv=None):
     try:
         if args.command == "spend":
             return run_spend(args)
-        report = status.build(args.project, args.history_days, args.today)
+        releases = status.build(args.project, args.history_days, args.today)
     except (registry.RegistryError, cost.CostError) as e:
         print(f"gauge: {e}", file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(report, indent=1))
+        print(json.dumps(releases, indent=1))
     else:
-        sys.stdout.write(status.markdown(report))
+        sys.stdout.write(status.markdown(releases))
     return 0
 
 

@@ -1,6 +1,6 @@
 {
   "name": "gauge",
   "version": "1.0.0-beta.4",
-  "description": "Where AI spend went (by project, activity, release, spec and slice) and whether each release will hold: a read-only lens on the pegboard.",
+  "description": "What hopper built, what waits for you and what is stuck, where AI spend went, and whether each release will hold: a read-only lens on the pegboard.",
   "skills": ".github/skills"
 }

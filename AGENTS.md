@@ -4,8 +4,8 @@ You are on `v1-lean`, the branch where gauge is fitted to the leaner jig, servo 
 
 ## What gauge does
 
-It is a command-line tool that only reads. It reports what was built, what it cost and what is stuck. For work that hopper did, that will be `gauge report`, which is not
-built yet. For your own sessions, `gauge spend` shows today where the spending went. It is one of four tools: jig guides, servo judges pull requests, hopper runs
+It is a command-line tool that only reads. It reports what was built, what it cost and what is stuck. For work that hopper did, that is `gauge
+report`. For your own sessions, `gauge spend` shows where the spending went. It is one of four tools: jig guides, servo judges pull requests, hopper runs
 workers, gauge reports.
 
 ## What gauge never does
@@ -30,7 +30,7 @@ older.** Don't follow them, and don't correct them. The decisions that decisions
 
 ## What to work on
 
-`gauge report` is step 6 of the plan, and comes after hopper's log exists. It needs a spec first: the next number is 025. Forecasts, `gauge status` and the statusline are
+`gauge report` is step 6 of the plan: [spec 025](docs/specs/025-gauge-report/spec.md) and [ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md). The next free spec is 026. Forecasts, `gauge status` and the statusline are
 parked: keep them working, and add nothing.
 
 ## How to work here
@@ -45,7 +45,7 @@ The plan replaces the old jig workflow on this branch.
 6. Commit in small steps, in conventional form with a scope, and push to `v1-lean`.
 
 If the work goes against a decision that is kept, stop, and write the replacement you propose with `status: proposed`. Only the owner accepts it, or the coordinator within the plan. New decisions
-start at 0025; old files are not edited.
+start at 0026; old files are not edited.
 
 **No old workflow here:** no `Jig-*` trailers, no `jig check`, no `jig teeth`. `.claude/settings.json` still turns on the `jig-v3` plugin. Where its messages ask for
 trailers or a check, this file counts. If a hook refuses something, don't work around it: tell the owner.

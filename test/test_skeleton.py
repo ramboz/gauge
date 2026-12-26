@@ -12,7 +12,7 @@ from conftest import ROOT, run_gauge
 def test_module_help_names_both_commands():
     out = run_gauge("--help")
     assert out.returncode == 0, out.stderr
-    assert "{spend,status,statusline}" in out.stdout
+    assert "{report,spend,status,statusline}" in out.stdout
 
 
 def test_bin_entry_help():
@@ -21,7 +21,7 @@ def test_bin_entry_help():
     out = subprocess.run([sys.executable, str(ROOT / "bin" / "gauge"), "--help"],
                          cwd="/", env=e, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
-    assert "{spend,status,statusline}" in out.stdout
+    assert "{report,spend,status,statusline}" in out.stdout
 
 
 def test_both_commands_need_a_registry(tmp_path):

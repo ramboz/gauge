@@ -9,18 +9,19 @@ Each run reads its sources, joins them in memory and prints a report.
 
 | Command | Answers | Reads | State |
 |---|---|---|---|
-| `gauge report` | what was built, what did it cost, what is stuck | hopper's log, GitHub | **not built**, step 6 of [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md) |
+| `gauge report` | what was built, what waits for the owner, what is stuck, what did it cost | hopper's log, GitHub | works |
 | `gauge spend` | where did the spending go | session logs of Claude Code, Codex and Copilot CLI, specs, git | works |
 | `gauge status` | will each release hold | release plans, specs, git, spending | works, parked |
 | `gauge statusline` | one line on the release you work on | as `status` | works, parked |
 
 "Parked" means that the code stays, is tested, and gets no new features.
 
-### What is known about `gauge report`
+### Where `gauge report` gets its answers
 
-For each slice built: its state, its tries and its cost. The state of a pull request comes from GitHub, tries and costs from hopper's log.
-[hopper's spec 004](https://github.com/ramboz/hopper/blob/v0-lean/docs/specs/004-unattended-run/spec.md) says what is in that log and that `hopper status --json`
-gives the same as data. The spec of `gauge report` is still to be written.
+Tries, costs and reasons come from hopper's log, `hopper/log.jsonl` in the project's shared `.git` folder. What became of a pull request, its checks and its labels come from
+GitHub, with one call of `gh pr list`. Where the two differ, GitHub counts, as the log doesn't know what the owner did after hopper ended. gauge doesn't run
+`hopper status`, which writes to `.git` ([ADR-0025](decisions/adr-0025-report-from-hoppers-log-and-github.md)). The log may change: lines that gauge doesn't understand are counted
+and shown. [Spec 025](specs/025-gauge-report/spec.md) has the states of a slice.
 
 ### What the older commands don't see
 
@@ -33,6 +34,7 @@ Your own sessions are counted as before.
 | Module | What |
 |---|---|
 | `cli.py` | arguments, exit codes (2 means that gauge can't report), output |
+| `report.py` | `gauge report`, all of it |
 | `registry.py` | the projects, from `$GAUGE_CONFIG` or `~/.config/gauge/config.json` |
 | `cost.py` | runs jig's `cost.py` at a pinned commit, and checks its records against `schemas/` |
 | `jig.py` | specs and slices, and what git says of them |
@@ -51,7 +53,7 @@ how much rests on which evidence.
 
 ## What gauge trusts
 
-- **Sources are read, never written.** Of git it uses only commands that read.
+- **Sources are read, never written.** Of git and `gh` it uses only commands that read.
 - **`cost.py` is code from a pinned commit of jig**, checked by its SHA-256. Its records are checked before use. If it is missing or doesn't fit, gauge exits with 2 and
   doesn't report zero.
 - **Private data stays on the computer.** The list of projects and all reports are the owner's. Test data is invented.

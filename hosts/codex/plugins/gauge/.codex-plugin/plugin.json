@@ -1,7 +1,7 @@
 {
   "name": "gauge",
   "version": "1.0.0-beta.4",
-  "description": "Where AI spend went (by project, activity, release, spec and slice) and whether each release will hold: a read-only lens on the pegboard.",
+  "description": "What hopper built, what waits for you and what is stuck, where AI spend went, and whether each release will hold: a read-only lens on the pegboard.",
   "author": {
     "name": "ramboz"
   },
@@ -11,7 +11,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "gauge",
-    "shortDescription": "Spend and release status from the pegboard",
+    "shortDescription": "What was built, spend and release status",
     "developerName": "ramboz",
     "category": "Engineering",
     "capabilities": [
@@ -19,6 +19,7 @@
       "Read"
     ],
     "defaultPrompt": [
+      "What did hopper build last night?",
       "Where did the spend go this week?",
       "Will our releases hold?"
     ]

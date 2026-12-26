@@ -1,0 +1,571 @@
+"""Spec 025: `gauge report`, from hopper's log and GitHub. All logs and pull requests are invented.
+"""
+
+import json
+import os
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from conftest import git, run_gauge, write
+
+from gauge import report
+
+T0 = datetime(2026, 3, 1, 22, 0, tzinfo=timezone.utc)
+URL = "https://github.com/acme/shop/pull/"
+
+
+def at(minutes):
+    return T0 + timedelta(minutes=minutes)
+
+
+def ev(minutes, slice_id, what, **more):
+    """A line as hopper writes it."""
+    return {
+        "time": at(minutes).isoformat(),
+        "slice": slice_id,
+        "what": what,
+        "try": None,
+        "cost": None,
+        "reason": None,
+        **more,
+    }
+
+
+def run(minutes, slice_id, number, cost, job="worker", cap=1.5, end=True, **more):
+    """A run of ten minutes: its start, and its end."""
+    key = {"try": number, "run": f"{slice_id}-{job}-{minutes}", "cap": cap}
+    start = ev(
+        minutes,
+        slice_id,
+        "start",
+        job=job,
+        until=at(minutes + 30).timestamp(),
+        place="/tmp/hop-secret-place",
+        **key,
+    )
+    return [start] + [ev(minutes + 10, slice_id, "end", cost=cost, **key, **more)] * end
+
+
+def built(minutes, slice_id, pull, cost=1.0, review=0.25, last="ready"):
+    """A slice that went through at the first try."""
+    pr = {"try": 1, "pr": f"{URL}{pull}", "pull": pull}
+    return [
+        ev(minutes, slice_id, "claim", base="b"),
+        *run(minutes, slice_id, 1, cost),
+        ev(minutes + 11, slice_id, "taken", cost=cost, head="h"),
+        ev(minutes + 12, slice_id, "pr", **pr),
+        ev(minutes + 13, slice_id, "checked"),
+        *run(minutes + 14, slice_id, 1, review, "review", 2),
+        ev(minutes + 25, slice_id, "reviewed"),
+        ev(minutes + 26, slice_id, last),
+    ]
+
+
+def pr(
+    number,
+    slice_id,
+    state="OPEN",
+    draft=False,
+    labels=(),
+    servo="SUCCESS",
+    review="SUCCESS",
+    **more,
+):
+    """A pull request as `gh pr list --json` gives it."""
+    checks = [
+        {
+            "__typename": "CheckRun",
+            "name": "servo",
+            "workflowName": "servo",
+            "status": "COMPLETED",
+            "conclusion": servo,
+            "startedAt": "2026-03-01T22:20:00Z",
+        }
+    ] * (servo is not None)
+    checks += [
+        {
+            "__typename": "StatusContext",
+            "context": "servo-review",
+            "state": review,
+            "startedAt": "2026-03-01T22:21:00Z",
+        }
+    ] * (review is not None)
+    return {
+        "number": number,
+        "url": f"{URL}{number}",
+        "title": f"feat: A thing ({slice_id})",
+        "state": state,
+        "isDraft": draft,
+        "isCrossRepository": False,
+        "headRefName": f"hopper/{slice_id}",
+        "labels": [{"name": x} for x in labels],
+        "createdAt": "2026-03-01T22:12:00Z",
+        "closedAt": None,
+        "mergedAt": None,
+        "mergedBy": None,
+        "statusCheckRollup": checks,
+        **more,
+    }
+
+
+def merged(number, slice_id, by="owner", when="2026-03-02T06:30:00Z", **more):
+    return pr(
+        number, slice_id, "MERGED", mergedBy={"login": by}, mergedAt=when, closedAt=when, **more
+    )
+
+
+@pytest.fixture
+def shop(tmp_path, monkeypatch):
+    """A project, and a stand-in for `gh`, without a login until it gets pull requests."""
+
+    class Shop:
+        path = tmp_path / "shop"
+        calls = tmp_path / "gh-calls"
+
+        def log(self, *lines):
+            text = "".join((x if isinstance(x, str) else json.dumps(x)) + "\n" for x in lines)
+            write(self.path, ".git/hopper/log.jsonl", text)
+
+        def gh(self, *pulls, raw=None, code=0, err=""):
+            write(tmp_path, "gh-out", json.dumps(pulls) if raw is None else raw)
+            write(tmp_path, "gh-err", err)
+            stub = write(
+                tmp_path,
+                "bin/gh",
+                f"#!/bin/sh\necho \"$@\" >> '{self.calls}'\ncat '{tmp_path}/gh-out'\n"
+                f"cat '{tmp_path}/gh-err' >&2\nexit {code}\n",
+            )
+            stub.chmod(0o755)
+
+        def data(self, now=600, since=None, folder=None):
+            return report.build(folder or self.path, since, at(now))
+
+        def one(self, **more):
+            [found] = self.data(**more)["slices"]
+            return found
+
+        def text(self, **more):
+            return report.text(self.data(**more))
+
+    it = Shop()
+    it.path.mkdir()
+    git(it.path, "init", "-q")
+    git(it.path, "remote", "add", "origin", "git@github.com:acme/shop.git")
+    it.gh(
+        raw="",
+        code=4,
+        err="To get started with GitHub CLI, please run:  gh auth login\nMore words\n",
+    )
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    return it
+
+
+# 025-01: what the log says, and what it cost
+
+
+def test_it_works_from_a_folder_below_and_a_linked_worktree_without_a_registry(shop, tmp_path):
+    shop.log(*built(0, "001-01", 7))
+    git(shop.path, "commit", "-q", "--allow-empty", "-m", "x")
+    git(shop.path, "worktree", "add", "-q", str(tmp_path / "linked"))
+    below = shop.path / "a" / "b"
+    below.mkdir(parents=True)
+    for folder in (shop.path, below, tmp_path / "linked"):
+        out = run_gauge("report", cwd=folder, env={"GAUGE_CONFIG": str(tmp_path / "absent")})
+        assert out.returncode == 0 and "001-01" in out.stdout, out
+
+
+def test_outside_a_repository_it_exits_2(shop, tmp_path):
+    (tmp_path / "plain").mkdir()
+    out = run_gauge(
+        "report", cwd=tmp_path / "plain", env={"GIT_CEILING_DIRECTORIES": str(tmp_path)}
+    )
+    assert (out.returncode, out.stdout) == (2, "") and "git repository" in out.stderr
+
+
+CLAIM = ev(0, "001-01", "claim", base="b")
+FAILED = [*run(0, "001-01", 1, 1.0), ev(11, "001-01", "failed", reason="nothing was committed")]
+PR = ev(12, "001-01", "pr", pr=f"{URL}7", pull=7)
+
+
+@pytest.mark.parametrize(
+    "lines, state, words",
+    [
+        (built(0, "001-01", 7), "waiting", "merge it"),
+        (built(0, "001-01", 7, last="merged"), "merged", "by hopper"),
+        (
+            [CLAIM, *run(0, "001-01", 1, 1), ev(12, "001-01", "stopped", pr=f"{URL}7", pull=7)],
+            "waiting",
+            "decision",
+        ),
+        (
+            [CLAIM, *FAILED, ev(30, "001-01", "stuck", reason="nothing was committed")],
+            "stuck",
+            "nothing was committed",
+        ),
+        (
+            [CLAIM, PR, ev(50, "001-01", "waits", reason="there is no job")],
+            "held_up",
+            "there is no job",
+        ),
+        (
+            [
+                CLAIM,
+                PR,
+                ev(50, "001-01", "waits", reason="there is no job"),
+                ev(60, "001-01", "checked"),
+            ],
+            "open",
+            "review",
+        ),
+        ([CLAIM, *FAILED], "open", "nothing was committed"),
+        ([CLAIM], "open", "no try"),
+        ([CLAIM, ev(1, "001-01", "lost")], "open", "another computer"),
+        (
+            [*built(0, "001-01", 7, last="stuck"), ev(90, "001-01", "claim", base="c")],
+            "open",
+            "no try",
+        ),
+    ],
+)
+def test_the_state_of_a_slice(shop, lines, state, words):
+    shop.log(*lines)
+    assert shop.one()["state"] == state
+    assert words in shop.text()
+
+
+def test_tries_and_costs_are_apart_for_each_slice_and_in_sum(shop):
+    second = [*run(20, "001-02", 2, 0.5), *run(35, "001-02", 2, 0.2, "review", 2)]
+    void = run(50, "001-02", 3, 0, void=True)
+    shop.log(
+        *built(0, "001-01", 7), ev(0, "001-02", "claim"), *run(1, "001-02", 1, 0.75), *second, *void
+    )
+    data = shop.data()
+    first, other = data["slices"]
+    assert (first["tries"], other["tries"]) == (1, 2)
+    assert [other["cost"][k]["usd"] for k in ("builder", "review", "total")] == [1.25, 0.2, 1.45]
+    assert [data["cost"][k]["usd"] for k in ("builder", "review", "total")] == [2.25, 0.45, 2.7]
+    assert data["cost"]["total"]["complete"]
+    text = report.text(data)
+    assert (
+        "tries: 2, $1.25; reviews: 1, $0.20" in text and "$2.70" in text and "at least" not in text
+    )
+
+
+def test_an_unknown_cost_is_named_with_the_cap_and_never_zero(shop):
+    shop.log(CLAIM, *run(0, "001-01", 1, 1.2), *run(20, "001-01", 2, None))
+    total = shop.one()["cost"]["builder"]
+    assert total == {
+        "usd": 1.2,
+        "complete": False,
+        "runs": 2,
+        "unknown_runs": 1,
+        "running": 0,
+        "cap_usd": 1.5,
+    }
+    text = shop.text()
+    assert "at least $1.20" in text and "cap of $1.50" in text
+
+
+@pytest.mark.parametrize("cost", [None, "1.2", -1, True, float("nan"), float("inf")])
+def test_if_no_cost_is_known_it_reads_not_known(shop, cost):
+    shop.log(CLAIM, *run(0, "001-01", 1, cost))
+    assert shop.one()["cost"]["total"]["usd"] is None
+    text = shop.text()
+    assert "not known" in text and "$0" not in text and "cap of $1.50" in text
+
+
+def test_a_start_or_an_end_alone_still_counts(shop):
+    start, end = run(0, "001-01", 1, 0.9)
+    shop.log(CLAIM, start)
+    assert shop.one()["cost"]["total"]["unknown_runs"] == 1
+    shop.log(CLAIM, end)  # its start is torn, so nobody knows whether it was a try or a review
+    cost = shop.one()["cost"]
+    assert (cost["total"]["usd"], cost["builder"]["usd"], cost["other"]["usd"]) == (0.9, 0, 0.9)
+    assert "$0.90" in shop.text()
+
+
+def test_a_run_goes_on_until_its_time_is_over_or_the_log_moves_on(shop):
+    shop.log(CLAIM, *run(0, "001-01", 1, None, end=False))
+    assert shop.one(now=20)["cost"]["total"]["running"] == 1
+    assert "still running" in shop.text(now=20) and "cut off" not in shop.text(now=20)
+    assert shop.one(now=40)["cost"]["total"]["running"] == 0
+    assert "cut off" in shop.text(now=40) and "still running" not in shop.text(now=40)
+    shop.log(
+        CLAIM,
+        *run(0, "001-01", 1, None, end=False),
+        ev(5, "001-01", "failed", reason="hopper was stopped"),
+    )
+    assert shop.one(now=20)["cost"]["total"]["running"] == 0
+
+
+def test_unknown_keys_kinds_and_torn_lines_are_tolerated_counted_and_shown(shop):
+    lines = [dict(x, mood="new") for x in built(0, "001-01", 7)]
+    shop.log(*lines)
+    plain = shop.data()
+    assert (
+        plain["unreadable_lines"],
+        plain["unknown_kinds"],
+        plain["cost"]["total"]["complete"],
+    ) == (0, {}, True)
+    shop.log(*lines, ev(30, "001-01", "paused"), ev(31, "001-01", "paused"))
+    data = shop.data()
+    assert data["unknown_kinds"] == {"paused": 2} and data["slices"] == plain["slices"]
+    assert data["cost"]["total"]["complete"] and "paused" in report.text(data)
+    shop.log(*lines, ev(30, "001-01", "paused", cost=3))
+    assert not shop.data()["cost"]["total"]["complete"]
+    torn = [
+        '{"time": "2026-03-',
+        "[1]",
+        "null",
+        '{"slice": "001-01"}',
+        json.dumps(ev(1, 5, "claim")),
+        json.dumps(ev(1, "001-01", "end", cost=1)),
+        "[" * 100000,
+        "\udcff".encode("utf-8", "replace").decode(),
+    ]
+    shop.log(*torn, *lines)
+    data = shop.data()
+    assert data["unreadable_lines"] == len(torn) and data["slices"] == plain["slices"]
+    text = report.text(data)
+    assert f"can't be read: {len(torn)}" in text and "at least $1.25" in text
+
+
+def test_since_counts_runs_from_then_and_keeps_what_isnt_over(shop):
+    shop.log(
+        *built(0, "001-01", 7, last="merged"),
+        *built(0, "001-02", 8, last="stuck"),
+        ev(0, "001-03", "claim"),
+        *run(0, "001-03", 1, 4.0),
+        *run(200, "001-03", 2, 0.5),
+    )
+    data = shop.data(since=at(100))
+    assert [s["slice"] for s in data["slices"]] == ["001-02", "001-03"]
+    assert [s["tries"] for s in data["slices"]] == [0, 1]
+    assert data["cost"]["total"]["usd"] == 0.5
+    assert len(shop.data(since=at(26))["slices"]) == 3
+
+
+def test_since_takes_a_day_or_a_minute_in_local_time(shop):
+    shop.log(*built(0, "001-01", 7))
+    for when in ("2026-03-01", "2026-03-01T18:30"):
+        out = run_gauge("report", "--json", "--since", when, cwd=shop.path)
+        assert out.returncode == 0, out.stderr
+        assert (
+            datetime.fromisoformat(json.loads(out.stdout)["since"])
+            == datetime.fromisoformat(when).astimezone()
+        )
+    assert run_gauge("report", "--since", "yesterday", cwd=shop.path).returncode == 2
+
+
+def tree(root):
+    return {
+        str(p.relative_to(root)): (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
+        for p in root.rglob("*")
+    }
+
+
+def test_nothing_is_written_and_no_path_is_shown(shop):
+    shop.log(*built(0, "001-01", 7), CLAIM, *run(40, "001-01", 1, None, end=False))
+    before = tree(shop.path)
+    for more in ([], ["--json"]):
+        out = run_gauge("report", *more, cwd=shop.path)
+        assert out.returncode == 0
+        assert "secret-place" not in out.stdout and str(shop.path) not in out.stdout + out.stderr
+    assert tree(shop.path) == before
+
+
+def test_control_characters_dont_reach_the_terminal(shop):
+    shop.log(CLAIM, ev(30, "001-01", "stuck", reason="one\n\x1b[2Jtwo\x07\u202e " + "x" * 5000))
+    text = shop.text()
+    assert "one" in text and "two" in text
+    assert not {"\x1b", "\x07", "\u202e"} & set(text) and max(map(len, text.split("\n"))) < 500
+
+
+def test_a_slice_whose_claim_is_torn_is_still_shown(shop):
+    shop.log("{torn", *built(0, "001-01", 7)[1:], ev(5, "001-02", "end", run="r", cap=1, cost=1))
+    first, second = shop.data()["slices"]
+    assert (first["state"], first["tries"], second["state"]) == ("waiting", 1, "open")
+    assert "says too little" in shop.text()
+
+
+# 025-02: what became of it on GitHub
+
+
+def test_it_asks_once_and_only_reads(shop):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(
+        pr(7, "001-01"),
+        pr(8, "009-09", isCrossRepository=True),
+        pr(9, "x", headRefName="hopper/notes"),
+    )
+    assert [s["slice"] for s in shop.data()["slices"]] == ["001-01"]
+    [call] = shop.calls.read_text().splitlines()
+    assert call.startswith("pr list ") and "-R acme/shop" in call and "--state all" in call
+
+
+def test_github_counts_where_the_log_is_behind(shop):
+    shop.log(*built(0, "001-01", 7), *built(0, "001-02", 8, last="merged"))
+    shop.gh(merged(7, "001-01"), merged(8, "001-02"))
+    first, second = shop.data()["slices"]
+    assert (first["state"], first["merged_by"], first["state_from"]) == (
+        "merged",
+        "owner",
+        "github",
+    )
+    assert datetime.fromisoformat(first["merged_at"]) == datetime(
+        2026, 3, 2, 6, 30, tzinfo=timezone.utc
+    )
+    assert (second["merged_by"], second["merged_by_hopper"], first["merged_by_hopper"]) == (
+        "owner",
+        True,
+        False,
+    )
+    text = shop.text()
+    assert (
+        "by owner" in text and "by hopper" in text and "A thing" in text and "Waiting" not in text
+    )
+
+
+@pytest.mark.parametrize(
+    "pull, state, words",
+    [
+        (pr(7, "001-01", draft=True), "open", "servo passed"),
+        (pr(7, "001-01"), "waiting", "merge it"),
+        (pr(7, "001-01", draft=True, labels=["decision"]), "waiting", "decision"),
+        (pr(7, "001-01", draft=True, labels=["stuck"]), "stuck", "hopper/001-01"),
+        (
+            pr(7, "001-01", "CLOSED", closedAt="2026-03-02T06:30:00Z"),
+            "closed",
+            "Closed without merging",
+        ),
+    ],
+)
+def test_the_state_of_a_pull_request(shop, pull, state, words):
+    shop.log(CLAIM, *run(0, "001-01", 1, 1), PR)
+    shop.gh(pull)
+    assert (shop.one()["state"], shop.one()["pr"]) == (state, f"{URL}7")
+    text = shop.text()
+    assert words in text and f"{URL}7" in text
+
+
+def test_a_merged_decision_isnt_shown_as_built(shop):
+    shop.log(CLAIM, ev(12, "001-01", "stopped", pr=f"{URL}7", pull=7))
+    shop.gh(merged(7, "001-01", labels=["decision"]))
+    assert (shop.one()["state"], shop.one()["decision"]) == ("merged", True)
+    assert "only a proposed decision" in shop.text()
+
+
+def test_a_ready_one_that_the_owner_made_a_draft_again_still_waits(shop):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(pr(7, "001-01", draft=True))
+    assert shop.one()["state"] == "waiting"
+
+
+@pytest.mark.parametrize(
+    "servo, review, words",
+    [
+        ("FAILURE", "SUCCESS", ("failed", "passed")),
+        ("SUCCESS", "PENDING", ("passed", "pending")),
+        ("", None, ("pending", "not run")),
+        (None, "ERROR", ("not run", "failed")),
+        ("CANCELLED", "SUCCESS", ("cancelled", "passed")),
+    ],
+)
+def test_the_two_checks_and_no_call_to_merge_what_hasnt_passed(shop, servo, review, words):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(pr(7, "001-01", servo=servo, review=review))
+    assert tuple(shop.one()["checks"].values()) == words
+    text = shop.text()
+    assert f"servo {words[0]}, servo-review {words[1]}" in text and "merge it" not in text
+
+
+def test_the_last_run_of_a_check_counts(shop):
+    shop.log(*built(0, "001-01", 7))
+    old = dict(
+        pr(7, "001-01", servo="FAILURE")["statusCheckRollup"][0], startedAt="2026-03-01T22:00:00Z"
+    )
+    pull = pr(7, "001-01")
+    pull["statusCheckRollup"].append(old)
+    shop.gh(pull)
+    assert shop.one()["checks"]["servo"] == "passed"
+
+
+def test_an_earlier_attempt_doesnt_count(shop):
+    shop.log(
+        *built(0, "001-01", 7, last="stuck"),
+        ev(90, "001-01", "claim", base="c"),
+        *run(91, "001-01", 1, 1),
+    )
+    shop.gh(pr(7, "001-01", "CLOSED"))
+    assert (shop.one()["state"], shop.one()["pr"], shop.one()["tries"]) == ("open", None, 2)
+    later = pr(9, "001-01", draft=True, createdAt=at(102).isoformat().replace("+00:00", "Z"))
+    shop.gh(later, pr(7, "001-01", "CLOSED"))
+    assert (shop.one()["state"], shop.one()["pr"]) == ("open", f"{URL}9")
+
+
+def test_the_logged_pull_request_counts_though_this_computers_clock_is_ahead(shop):
+    shop.log(*built(60, "001-01", 7))
+    shop.gh(merged(7, "001-01"))
+    assert shop.one()["state"] == "merged"
+
+
+def test_a_pull_request_that_the_log_doesnt_know(shop):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(pr(7, "001-01"), pr(8, "002-01"))
+    other = shop.data()["slices"][1]
+    assert (other["slice"], other["state"], other["tries"], other["cost"]) == (
+        "002-01",
+        "waiting",
+        None,
+        None,
+    )
+    assert "002-01: not in this computer's log" in shop.text()
+
+
+def test_a_pull_request_that_github_doesnt_show(shop):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh()
+    assert shop.one()["state_from"] == "log" and "001-01: GitHub doesn't show" in shop.text()
+
+
+@pytest.mark.parametrize(
+    "answer, why",
+    [
+        ({"raw": "", "code": 4, "err": "please run:  gh auth login\nmore\n"}, "gh auth login"),
+        ({"raw": "", "code": 1, "err": "error connecting to api.github.com\n"}, "error connecting"),
+        ({"raw": "<html>"}, "can't be read"),
+        ({"raw": '{"a": 1}'}, "can't be read"),
+        ({"raw": '[{"number": 1}]'}, "can't be read"),
+    ],
+)
+def test_without_github_the_log_is_enough(shop, answer, why):
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(**answer)
+    data = shop.data()
+    assert (data["github"], data["slices"][0]["state"], data["slices"][0]["state_from"]) == (
+        False,
+        "waiting",
+        "log",
+    )
+    text = report.text(data)
+    assert why in text and "by the log" in text
+    assert run_gauge("report", cwd=shop.path).returncode == 0
+
+
+def test_without_gh_installed(shop, monkeypatch):
+    shop.log(*built(0, "001-01", 7))
+    monkeypatch.setattr(report, "GH", "gh-is-not-here")
+    assert "isn't installed" in shop.text()
+
+
+def test_without_a_log(shop):
+    out = run_gauge("report", cwd=shop.path)
+    assert (
+        (out.returncode, out.stdout) == (2, "")
+        and "log" in out.stderr
+        and "gh auth login" in out.stderr
+    )
+    shop.gh(pr(8, "002-01"))
+    out = run_gauge("report", cwd=shop.path)
+    assert out.returncode == 0 and "002-01" in out.stdout and "no log" in out.stdout
+    assert not (shop.path / ".git/hopper").exists()

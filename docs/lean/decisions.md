@@ -8,13 +8,13 @@ status says something else, this list counts for the lean version on this branch
 - **Replaced**: another decision, or [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md), took its place.
 - **No longer relevant**: it is about a part that gauge doesn't have any more.
 
-New decisions continue the numbering from 0025, which is meant for `gauge report`.
+New decisions continue the numbering from 0026. [0025](../decisions/adr-0025-report-from-hoppers-log-and-github.md) is the first of the lean version: `gauge report` reads hopper's log and GitHub.
 
 ## Kept
 
 | Decision | What holds |
 |---|---|
-| 0019 The lens on spending and releases, in part | gauge only reads, and spending goes down to the slice. Its half on releases is parked. That the state of a slice is not gauge's job is to be replaced by 0025, which is not written yet and comes with `gauge report` |
+| 0019 The lens on spending and releases, in part | gauge only reads, and spending goes down to the slice. Its half on releases is parked. That the state of a slice is not gauge's job is replaced by 0025, for `gauge report` |
 | 0020 Python 3.9, only the standard library | All of it |
 | 0021 The host is the screen | JSON for tools, tables for people, a skill for each host, no web page |
 | 0022 Spending comes from jig's `cost.py` | For `gauge spend`: a pinned copy, the hosts' own units, no prices, `unattributed`, and which evidence wins |
@@ -53,7 +53,7 @@ They hold for the forecasts in `gauge status` and the statusline.
 | 0010 Reading documents that aren't in jig's form | It went with the Node version |
 | 0014 Which leftover worktrees to show | It went with the Node version |
 | 0015 Guessing the state of a worktree | As 0014 |
-| 0016 Asking GitHub about a worktree's pull request | As 0014. `gauge report` will ask GitHub too, but for hopper's pull requests |
+| 0016 Asking GitHub about a worktree's pull request | As 0014. `gauge report` asks GitHub too, but for hopper's pull requests |
 | 0024 What servo's readiness judge cost | The lean servo has no such judge. It was planned in spec 023 and never built |
 
 ## Small decisions

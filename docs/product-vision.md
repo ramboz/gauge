@@ -13,7 +13,7 @@ next, you have to piece together which slices were built, how many tries they to
 
 ## What gauge does about it
 
-- For each slice that hopper worked on: its state, its tries and its cost, from hopper's log and GitHub. This is `gauge report`, and it isn't built yet.
+- For each slice that hopper worked on: its state, its tries and its cost, from hopper's log and GitHub. This is `gauge report`.
 - For the sessions that you run yourself: where the spending went, by project, activity, spec and slice. This is `gauge spend`, and it works today.
 
 ## Who it is for

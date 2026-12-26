@@ -4,13 +4,12 @@
 
 gauge tells you what your AI agents built, what it cost, and what is stuck. It is a command-line tool that only reads.
 
-**This is the `v1-lean` branch. It is not released and still being built.** Of the three answers, only "what did it cost, for the sessions I ran myself" works
-today. The rest is `gauge report`, which comes last in [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md).
+**This is the `v1-lean` branch. It is not released and still being built**, by [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md).
 The released version is on [`main`](https://github.com/ramboz/gauge/tree/main).
 
 | Command | Answers | State |
 |---|---|---|
-| `gauge report` | for each slice that [hopper](https://github.com/ramboz/hopper/tree/v0-lean) built: its state, tries and cost | not built yet |
+| `gauge report` | what did [hopper](https://github.com/ramboz/hopper/tree/v0-lean) build, what waits for me, what is stuck, and what did it cost? | works |
 | `gauge spend` | where did the spending of my own sessions go? | works |
 | `gauge status` | will each release hold? | works, parked |
 | `gauge statusline` | the same in one line, for Claude Code | works, parked |
@@ -23,13 +22,19 @@ For one person who has agents build things in one or more projects. If you only 
 
 ## Set-up
 
-You need git and Python 3.9 or later. There is no release of this branch, so you run it from a clone:
+You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login. There is no release of this branch, so you run it from a clone:
 
 ```sh
 git clone --branch v1-lean https://github.com/ramboz/gauge.git ~/gauge-lean
 ```
 
-List your projects in `~/.config/gauge/config.json`, or in the file that `$GAUGE_CONFIG` names:
+Now `gauge report` works, in the folder of a project that hopper builds:
+
+```sh
+python3 ~/gauge-lean/bin/gauge report
+```
+
+The other commands need a list of your projects, in `~/.config/gauge/config.json`, or in the file that `$GAUGE_CONFIG` names:
 
 ```json
 {"version": 1, "projects": [{"id": "owner/name", "path": "~/code/name"}]}
@@ -45,6 +50,54 @@ The first run fetches one file from jig, `cost.py` at a fixed commit, and reads 
 gauge can't report, for instance as there is no list of projects, it says why and exits with 2.
 
 To remove gauge, delete the clone, the list and the folder `gauge` in your user cache.
+
+## `gauge report`
+
+```sh
+gauge report [--since WHEN] [--json]
+```
+
+Run it in the project's folder after hopper has worked. `WHEN` is a day or a minute in your time, such as `2026-03-01` or `2026-03-01T18:30`.
+
+```text
+hopper in acme/shop, 2026-03-02 07:15
+
+Merged: 1
+  001-01  feat: Show the price with tax
+      by hopper, 2026-03-01 22:41
+      tries: 1, $0.62; reviews: 1, $0.11
+      https://github.com/acme/shop/pull/7
+
+Waiting for you: 1
+  001-02  feat: Round to five cents
+      ready for review
+      servo passed, servo-review passed
+      next: merge it or close it
+      tries: 2, at least $1.20 (1 without a known cost, for which hopper counts the cap of $1.50); reviews: 1, $0.09
+      https://github.com/acme/shop/pull/8
+
+Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of $1.50)
+      tries: 3, at least $1.82 (1 without a known cost, for which hopper counts the cap of $1.50); reviews: 2, $0.20
+```
+
+- Tries, costs and reasons come from hopper's log on this computer, the state of a pull request from GitHub. Without `gh` or a network you get what the log says, marked so.
+- What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
+- With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is.
+- Which slice comes next, and why one wasn't started, is a question for `hopper status`.
+
+`--json` prints the same as data. An amount has `usd`, which is `null` if nothing of it is known, and `complete`, which is `false` if a part of it isn't:
+
+```json
+{"v": 1, "project": "acme/shop", "log": true, "github": true,
+ "slices": [{"slice": "001-02", "state": "waiting", "state_from": "github", "decision": false,
+             "next": "merge it or close it", "reason": null, "pr": "https://github.com/acme/shop/pull/8",
+             "checks": {"servo": "passed", "servo-review": "passed"}, "tries": 2,
+             "cost": {"builder": {"usd": 1.2, "complete": false, "runs": 2, "unknown_runs": 1,
+                                  "running": 0, "cap_usd": 1.5}}}],
+ "unreadable_lines": 0, "unknown_kinds": {}, "not_known": []}
+```
+
+This example is shortened: there are a few more keys. `state` is `merged`, `waiting`, `stuck`, `held_up`, `open` or `closed`.
 
 ## `gauge spend`
 
@@ -126,7 +179,9 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 ## Honest limits
 
 - **What the lean hopper's workers cost is not in `gauge spend` or `gauge status`.** Those workers leave no session log. Their cost is in hopper's log,
-  which `gauge report` will read.
+  which only `gauge report` reads.
+- **hopper's log is on the computer it ran on.** `gauge report` shows the pull requests of another computer, but not their tries and costs.
+- **The log can't tell a running hopper from one that was killed** during a try or a review. The report says until when the run may last.
 - **Amounts are what the host reported.** With a subscription that is an estimate, not a bill.
 - **Tying a session to a slice is a best guess** when only the text of the request points to it. The report says how much rests on that.
 - **It needs the session logs.** What the host has deleted is not counted.
@@ -138,7 +193,7 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 | [Vision](docs/product-vision.md) | Why gauge exists, and what it won't become |
 | [Architecture](docs/architecture.md) | Where the numbers come from, and what isn't seen |
 | [AGENTS.md](AGENTS.md) | How to work on gauge |
-| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports; its limit on slice states is about to be replaced), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
+| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports), [0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md) (`gauge report`), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
 
 Other pages in `docs/` describe earlier versions, such as [the plan of version 1](docs/releases/gauge-v1.md).
 
