@@ -4,7 +4,7 @@ tests: acceptance/test_026_04.py
 needs: 026-03
 ---
 
-# 026-04: `gauge status` and the statusline say that hopper's cost isn't in them
+# 026-04: Say in `gauge status` and the statusline that hopper's cost isn't in them
 
 Both are parked and get nothing new but these words. Today `gauge status` can say "Nothing open." while pull requests from hopper wait for the owner.
 
