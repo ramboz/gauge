@@ -877,3 +877,58 @@ def test_no_second_call_for_an_answer_that_isnt_an_empty_list(shop, search):
     shop.log(*built(0, "001-01", 7))
     shop.data()
     assert len(shop.calls.read_text().splitlines()) == 1
+
+
+# spec 026-05: every check counts against "merge it", not only servo's two
+
+
+def other_run(conclusion="FAILURE", name="conventional-commit", **more):
+    return {"__typename": "CheckRun", "name": name, "workflowName": "PR Title",
+            "status": "COMPLETED", "conclusion": conclusion,
+            "startedAt": "2026-03-01T22:30:00Z", **more}
+
+
+def with_checks(shop, *others, **more):
+    pull = pr(7, "001-01", **more)
+    pull["statusCheckRollup"] += others
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(pull)
+    return shop.one()
+
+
+def test_a_failed_check_besides_servos_keeps_merge_it_away(shop):
+    one = with_checks(shop, other_run())
+    assert one["next"] == "look at it first: not every check has passed"
+    assert one["detail"] == "ready for review, but not every check has passed"
+    assert "servo passed, servo-review passed, conventional-commit failed" in shop.text()
+
+
+def test_a_pending_commit_status_keeps_merge_it_away(shop):
+    one = with_checks(shop, {"__typename": "StatusContext", "context": "deploy",
+                             "state": "PENDING"})
+    assert one["other_checks"] == [{"name": "deploy", "workflow": None, "result": "pending"}]
+    assert "merge it" not in shop.text()
+
+
+def test_of_another_check_only_the_newest_counts_and_an_unstarted_one_is_newest(shop):
+    old = other_run(startedAt="2026-03-01T22:00:00Z")
+    assert with_checks(shop, other_run("SUCCESS"), old)["other_checks"] == []
+    waiting = other_run("", status="WAITING", startedAt=None)
+    [found] = with_checks(shop, waiting, other_run("SUCCESS"))["other_checks"]
+    assert found["result"] == "pending"
+
+
+def test_at_100_checks_or_without_any_list_they_arent_known(shop):
+    many = [other_run("SUCCESS", f"job {n}") for n in range(98)]
+    one = with_checks(shop, *many)
+    assert (one["checks_complete"], one["next"]) == (False, "look at it on GitHub first")
+    shop.gh(pr(7, "001-01", statusCheckRollup=None))
+    one = shop.one()
+    assert one["checks"] == {"servo": "not known", "servo-review": "not known"}
+    assert (one["other_checks"], one["checks_complete"]) == (None, False)
+    assert "001-01: GitHub's answer doesn't have its checks" in shop.text()
+
+
+def test_the_log_alone_doesnt_say_merge_it_outright(shop):
+    shop.log(*built(0, "001-01", 7))
+    assert shop.one()["next"].startswith("see on GitHub whether every check has passed")

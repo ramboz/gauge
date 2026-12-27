@@ -17,6 +17,9 @@ from pathlib import Path
 GH, LIMIT = "gh", 200
 FIELDS = ("number,url,title,state,isDraft,isCrossRepository,headRefName,labels,createdAt,"
           "closedAt,mergedAt,mergedBy,statusCheckRollup")
+ROLLUP = 100  # `gh` gets no more checks than this of a pull request
+NO_START = (None, "", "0001-01-01T00:00:00Z")
+FINE = ("SUCCESS", "SKIPPED", "NEUTRAL")
 # The kinds of line in hopper's log that move a slice on, and where one is that isn't finished.
 STEPS = {"claim": "claimed, no try yet", "lost": "",
          "start": "try {n} has ended, and nothing more is logged", "failed": "try {n} has failed",
@@ -118,13 +121,45 @@ def _costs(runs, torn=False):
             "total": _spend(runs, torn)}
 
 
+def _others(rollup):
+    """The checks besides servo's two that aren't fine, the newest of each (spec 026-05)."""
+    newest = {}
+    for c in rollup:
+        kind = c["__typename"]
+        if kind not in ("CheckRun", "StatusContext"):
+            raise ValueError(f"a check of an unknown kind: {kind}")
+        run = kind == "CheckRun"
+        name = c["name" if run else "context"]
+        if name == ("servo" if run else "servo-review"):
+            continue
+        key, start = (kind, name, c.get("workflowName")), c.get("startedAt")
+        age = (run and c.get("status") != "COMPLETED" and start in NO_START, start or "")
+        if key not in newest or age > newest[key][0]:
+            newest[key] = age, c
+    found = []
+    for (kind, name, workflow), (_, c) in newest.items():
+        if kind == "CheckRun":
+            word = c["conclusion"] if c["status"] == "COMPLETED" else "PENDING"
+        else:
+            word = c["state"]
+        if word not in FINE:
+            word = str(word or "not known")
+            result = {"FAILURE": "failed", "EXPECTED": "pending"}.get(
+                word, word.lower().replace("_", " "))
+            found.append({"name": name, "workflow": workflow or None, "result": result})
+    return found
+
+
 def _checks(rollup):
+    """The results of servo's two checks. Without a list, or with a full one, one that
+    isn't there is not known."""
+    absent = "NOT_KNOWN" if rollup is None or len(rollup) >= ROLLUP else "NOT_RUN"
     found = {}
     for name, kind, label, key in (("servo", "CheckRun", "name", "conclusion"),
                                    ("servo-review", "StatusContext", "context", "state")):
         mine = [c for c in rollup or () if c["__typename"] == kind and c[label] == name]
         last = max(mine, key=lambda c: (c.get("status") == "QUEUED", c.get("startedAt") or ""),
-                   default={key: "NOT_RUN"})
+                   default={key: absent})
         word = last.get(key) or "PENDING"
         found[name] = CHECKS.get(word, word.lower().replace("_", " "))
     return found
@@ -160,13 +195,16 @@ def read_github(folder, repo):
             if not branch or p["isCrossRepository"]:
                 continue
             ended = p["mergedAt"] or p["closedAt"]
+            rollup = p["statusCheckRollup"]
+            others = None if rollup is None else _others(rollup)
             pulls.append({"slice": branch[1], "number": p["number"], "url": p["url"],
                           "title": p["title"], "state": p["state"], "draft": p["isDraft"],
                           "labels": {x["name"] for x in p["labels"]},
                           "created": _time(p["createdAt"]),
                           "ended": None if p["state"] == "OPEN" else _time(ended),
                           "by": (p["mergedBy"] or {}).get("login"),
-                          "checks": _checks(p["statusCheckRollup"])})
+                          "checks": _checks(rollup), "others": others,
+                          "complete": rollup is not None and len(rollup) < ROLLUP})
     except (ValueError, KeyError, TypeError, AttributeError):
         return None, "the answer of `gh` can't be read"
     # The search finds nothing also in a repository that `gh` can't see (ADR-0026).
@@ -185,6 +223,12 @@ def _judge(slice_id, s, pull, decision, by_hopper, now):
     """The state of a slice, a few words on it, and what the owner can do."""
     step, on = s.get("step"), pull or {"state": None, "draft": True}
     green = not pull or set(pull["checks"].values()) == {"passed"}
+    # Whether something that GitHub says is against merging, and whether it said all.
+    against = bool(pull) and (bool(pull["others"]) or not set(
+        pull["checks"].values()) <= {"passed", "not known"})
+    unsure = bool(pull) and not (pull["complete"] and green)
+    look = "look at it first: not every check has passed"
+    ask = "look at it on GitHub first"
     again = (f"to have it built, delete the branch hopper/{slice_id} if it is still there: "
              "hopper doesn't start the slice before that")
     if on["state"] == "MERGED" or not pull and step == "merged":
@@ -199,12 +243,18 @@ def _judge(slice_id, s, pull, decision, by_hopper, now):
                 "accept the decision that it proposes, or refuse it")
     # With a pull request only GitHub's label counts: the owner may have repaired it since.
     if "stuck" in pull["labels"] and (on["draft"] or not green) if pull else step == "stuck":
-        return ("stuck", "every try has failed", "both checks have passed since: mark it ready "
-                "and merge it, or close it" if pull and green else
-                f"take it over, or delete the branch hopper/{slice_id} to have it tried again")
+        todo = f"take it over, or delete the branch hopper/{slice_id} to have it tried again"
+        if pull and green:
+            todo = look if against else ask if unsure else (
+                "both checks have passed since: mark it ready and merge it, or close it")
+        return "stuck", "every try has failed", todo
     if step == "ready" or not on["draft"]:
-        return ("waiting", "ready for review", "merge it or close it" if green else
-                "look at it first: not every check has passed")
+        if against:
+            return "waiting", "ready for review, but not every check has passed", look
+        if unsure:
+            return "waiting", "ready for review, but not every check is known", ask
+        return "waiting", "ready for review", "merge it or close it" if pull else (
+            "see on GitHub whether every check has passed, then merge it or close it")
     if s.get("waits"):
         return "held_up", "held up, and the next `hopper run` tries again", None
     if not s:
@@ -251,7 +301,8 @@ def _row(slice_id, s, pull, since, now):
             "state_from": "github" if pull else "log", "decision": decision, "detail": detail,
             "next": todo, "reason": None if repaired else s.get("waits") or s.get("reason"),
             "pr": pull["url"] if pull else s.get("pr"),
-            "checks": pull and pull["checks"], "merged_by": pull and pull["by"],
+            "checks": pull and pull["checks"], "other_checks": pull and pull["others"],
+            "checks_complete": pull and pull["complete"], "merged_by": pull and pull["by"],
             "merged_by_hopper": by_hopper if pull else None,
             "merged_at": ended.isoformat() if ended and state == "merged" else None,
             "tries": sum(r.get("job") == "worker" and not r.get("void") for r in runs)
@@ -349,6 +400,10 @@ def build(folder, since=None, now=None):
         if since and row["state"] in ("merged", "closed") and latest < since:
             continue
         rows.append(row)
+        if pull and row["state"] not in ("merged", "closed") and not pull["complete"]:
+            notes.append(f"{slice_id}: GitHub's answer " + (
+                "doesn't have its checks" if pull["others"] is None else
+                f"stops at {ROLLUP} checks, so there may be more"))
         if log and elsewhere:
             lost = True
             notes.append(f"{slice_id}: " + ("another computer has it, so what it spent there isn't "
@@ -409,7 +464,8 @@ def text(data):
             reason = "" if r["state"] == "merged" else _short(r["reason"])
             label = "note" if r["state"] == "waiting" else "why"
             checks = r["checks"] and r["state"] not in ("merged", "closed") and ", ".join(
-                f"{k} {v}" for k, v in r["checks"].items())
+                [f"{k} {v}" for k, v in r["checks"].items()]
+                + [f"{c['name']} {c['result']}" for c in r["other_checks"] or ()])
             cost = "tries and cost not known" if r["cost"] is None else _spent(
                 r["cost"], r["tries"]) if r["cost"]["total"]["runs"] else f"no run{since}"
             out.append(f"  {r['slice']}  {title}".rstrip())
