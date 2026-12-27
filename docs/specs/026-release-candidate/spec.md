@@ -11,8 +11,9 @@ The first wave on the way to a release candidate. `gauge report` was right on a 
 - If `gh` can't see the repository, the report says "Nothing from hopper", as if there were nothing to do.
 - `gauge spend`, `gauge status` and the statusline leave out what hopper's workers cost, and don't say so.
 - A mistake in `--since` gets a message about the inside of the program, and "no log on this computer" is wrong when the log is in another clone.
+- The report says "merge it" for a pull request on which another check than servo's two has failed or still runs.
 
-An unknown value is never shown as zero or as healthy ([conventions](../../conventions.md)). These four slices make that true here.
+An unknown value is never shown as zero or as healthy ([conventions](../../conventions.md)). These five slices make that true here.
 
 ## Slices
 
@@ -22,6 +23,7 @@ An unknown value is never shown as zero or as healthy ([conventions](../../conve
 | 02 | [Fix: a repository that `gh` can't see looks empty](slice-02-empty-answer.md) | — |
 | 03 | [`gauge spend` says that hopper's cost isn't in it](slice-03-spend.md) | — |
 | 04 | [`gauge status` and the statusline say it too](slice-04-status.md) | 03 |
+| 05 | [Fix: a pull request with a failed check is reported as ready to merge](slice-05-other-checks.md) | — |
 
 02 makes the second call of `gh` that [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md) allows.
 
@@ -47,6 +49,8 @@ An unknown value is never shown as zero or as healthy ([conventions](../../conve
 | hopper's cost by day, model, activity or slice in `gauge spend` | `--by slice` | one line for each project, the same for every `--by`. `gauge report` has it by slice |
 | hopper v0's own record | `.hopper/passes.jsonl` | as today. Only the lean hopper's log counts |
 | A review that a person starts | `servo review 12` | in no log, so in no amount of gauge. README says so |
+| Reasons not to merge that aren't checks | a conflict, a missing approval, a branch that is behind | not looked at by 05. GitHub shows them |
+| Whether a check is required | an optional `lint` has failed | not told apart. 05 names it like any other |
 | Two entries of the list with one `.git` | two folders of one repository | each gets its line, with the same amount |
 | hopper's log in another clone or on another computer | the project was built in `~/tmp/shop`, the list has `~/code/shop` | not seen, and no line. README says so |
 
@@ -66,15 +70,20 @@ which try, and new forecasts.
 
 - [ADR-0025](../../decisions/adr-0025-report-from-hoppers-log-and-github.md): one call of `gh`. [ADR-0026](../../decisions/adr-0026-an-empty-answer-is-asked-again.md), which the owner has accepted, replaces that
   point: a second one if the answer to the first is empty. That is 02. All else in ADR-0025 stays.
+  05 reads more of the same answer: ADR-0025 names servo's two checks, and the other checks are in the field that gauge already asks for. gauge still judges nothing: it repeats GitHub's words.
 - [ADR-0022](../../decisions/adr-0022-spend-record-and-attribution.md): amounts come from `cost.py`, and nothing is added up that has another source. Kept: 03 and 04 show hopper's
   amount in a sentence, never in a total.
 - `gauge status` and the statusline are parked: they get nothing new. 04 is the one exception, as they now leave something out in silence. It adds words, no numbers of its own and no
   forecast. `AGENTS.md` names the exception.
 - [Spec 025](../025-gauge-report/spec.md): 02 replaces "asks once" in criterion 1 of 025-02, and 01 changes the words in criterion 8 and 6 of it. Its tests that pin the old words are
-  named in the slices.
+  named in the slices. 05 adds to criterion 4 of 025-02, and changes the words for a slice that is ready by the log alone.
 
 ## What the owner decides by merging
 
 - `gauge report --since` takes two forms only, a day or a minute, and refuses others that some versions of Python take today. Recommended: yes, as the README names only these two.
 - `gauge status` and the statusline get a few words though they are parked. Recommended: yes. The other way is to take them out of the release candidate.
 - The statusline gets `· without hopper` for good, once hopper has built something in that clone. Recommended: yes, as an amount without it is read as all.
+- Any failed or running check keeps the report from saying "merge it", also one that isn't required. Recommended: yes, as GitHub's answer doesn't say which are required. The other way needs a
+  second question to GitHub, for the branch rules.
+- With 100 checks or more, the report never says "merge it", as `gh` gets no more than 100. Recommended: yes, as a failed one could be among the rest.
+- Without an answer from GitHub, the report says "see on GitHub whether every check has passed, then merge it or close it". Recommended: yes, as the log knows only servo's two.
