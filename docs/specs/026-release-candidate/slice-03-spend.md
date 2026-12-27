@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_026_03.py
 ---
 
@@ -49,3 +49,10 @@ hopper's workers and servo's reviews leave no session log. So `gauge spend` does
 - `docs/architecture.md` lists what each command reads: add hopper's log for `gauge spend`.
 - `gauge status` calls `spend.collect` too, and may not change here.
 - No test of today has to change.
+
+## Notes
+
+Choices where the slice is silent:
+
+- If `cost.py` takes a `--since` that gauge can't read as `YYYY-MM-DD`, the amount is `not known`.
+- If the only runs are workers that never started, and a line can't be read, the amount is `not known`, not `$0.00`.
