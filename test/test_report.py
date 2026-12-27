@@ -805,3 +805,75 @@ def test_hopper_also_logs_merges_that_werent_its_own(shop, before, minutes, by_h
     shop.gh(merged(7, "001-01", when=at(26).isoformat()))
     assert shop.one()["merged_by_hopper"] is by_hopper
     assert ("by hopper" in shop.text(), "by owner" in shop.text()) == (by_hopper, not by_hopper)
+
+
+# 026-02: an empty answer to the search is asked again, without the search (ADR-0026).
+
+UNSEEN = "GraphQL: Could not resolve to a Repository with the name 'acme/shop'. (repository)"
+
+
+def two_answers(shop, search="[]", plain="[]", code=0, err=""):
+    """A stand-in for `gh` that tells the search from the plain call, and notes each call."""
+    where = shop.path.parent
+    for name, content in (("gh-search", search), ("gh-plain", plain), ("gh-why", err)):
+        write(where, name, content)
+    stub = write(
+        where,
+        "bin/gh",
+        f"#!/bin/sh\necho \"$@\" >> '{shop.calls}'\n"
+        f"echo \"$GH_PROMPT_DISABLED:$(cat)\" >> '{where}/gh-asked'\n"
+        f"case \"$*\" in *--search*) cat '{where}/gh-search'; exit 0;; esac\n"
+        f"cat '{where}/gh-plain'\ncat '{where}/gh-why' >&2\nexit {code}\n",
+    )
+    stub.chmod(0o755)
+
+
+@pytest.mark.parametrize("on_github", [True, False])
+def test_an_empty_list_is_asked_again_without_the_search(shop, on_github):
+    if not on_github:
+        git(shop.path, "remote", "remove", "origin")
+    two_answers(shop)
+    shop.data()
+    first, second = shop.calls.read_text().splitlines()
+    repo = "-R acme/shop " if on_github else ""
+    assert "--search head:hopper/" in first
+    assert second == f"pr list {repo}--state all --limit 1 --json number"
+    assert (shop.path.parent / "gh-asked").read_text() == "1:\n1:\n"
+
+
+def test_a_repository_that_gh_cant_see_isnt_reported_as_empty(shop):
+    two_answers(shop, plain="", code=1, err=f"{UNSEEN}\nMore words\n")
+    shop.log(*built(0, "001-01", 7))
+    data = shop.data()
+    assert data["github"] is False
+    assert data["slices"][0]["state_from"] == "log"
+    unknown = [f"GitHub: {UNSEEN}", "what was merged or closed since hopper ended"]
+    assert data["not_known"] == unknown
+    words = report.text(data)
+    assert "(by the log alone)" in words and "doesn't show its pull request" not in words
+
+
+def test_a_repository_that_gh_cant_see_and_no_log_exits_2(shop):
+    two_answers(shop, plain="", code=1, err=f"{UNSEEN}\nMore words\n")
+    done = run_gauge("report", cwd=shop.path)
+    assert (done.returncode, done.stdout) == (2, "")
+    assert f"GitHub doesn't answer: {UNSEEN}\n" in done.stderr
+
+
+@pytest.mark.parametrize("plain", ["[]", '[{"number": 3}]', "", "<html>"])
+def test_if_the_second_call_succeeds_all_is_as_before(shop, plain):
+    two_answers(shop, plain=plain, err="a warning\n")
+    data = shop.data()
+    assert data["github"] is True and "Nothing from hopper." in report.text(data)
+    shop.log(*built(0, "001-01", 7))
+    assert shop.data()["not_known"] == ["001-01: GitHub doesn't show its pull request"]
+
+
+@pytest.mark.parametrize(
+    "search", ["<html>", "{}", [pr(7, "001-01")], [pr(7, "001-01", isCrossRepository=True)]]
+)
+def test_no_second_call_for_an_answer_that_isnt_an_empty_list(shop, search):
+    two_answers(shop, search if isinstance(search, str) else json.dumps(search))
+    shop.log(*built(0, "001-01", 7))
+    shop.data()
+    assert len(shop.calls.read_text().splitlines()) == 1

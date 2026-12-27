@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_026_02.py
 ---
 
@@ -36,3 +36,7 @@ This replaces "asks once" in criterion 1 of [025-02](../025-gauge-report/slice-0
 - It is a bug fix, so add a test to `test/test_report.py` that fails before it. The stand-in for `gh` there gives every call the same answer, so the test needs one that tells the two apart.
 - No test of today has to change.
 - The code is in `read_github` in `gauge/report.py`. `docs/architecture.md` says "with one call of `gh pr list`": add the second one there.
+
+## Notes
+
+- Both calls go through `_ask_gh` in `gauge/report.py`, so the second has the same environment, empty stdin and 60 seconds as the first.
