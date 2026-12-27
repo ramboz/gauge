@@ -10,7 +10,7 @@ Each run reads its sources, joins them in memory and prints a report.
 | Command | Answers | Reads | State |
 |---|---|---|---|
 | `gauge report` | what was built, what waits for the owner, what is stuck, what did it cost | hopper's log, GitHub | works |
-| `gauge spend` | where did the spending go | session logs of Claude Code, Codex and Copilot CLI, specs, git | works |
+| `gauge spend` | where did the spending go | session logs of Claude Code, Codex and Copilot CLI, specs, git, hopper's log | works |
 | `gauge status` | will each release hold | release plans, specs, git, spending | works, parked |
 | `gauge statusline` | one line on the release you work on | as `status` | works, parked |
 
@@ -27,7 +27,8 @@ and shown. [Spec 025](specs/025-gauge-report/spec.md) has the states of a slice.
 ### What the older commands don't see
 
 They were made for the earlier jig v3, servo v1 and hopper v0, and they read those tools' files: hopper's `.hopper/passes.jsonl` and servo's ledger. The lean hopper
-and servo write neither, and hopper's workers leave no session log. So `gauge spend` and `gauge status` don't include what the lean hopper's workers cost.
+and servo write neither, and hopper's workers leave no session log. So the amounts of `gauge spend` and `gauge status` don't include what the lean hopper's workers cost.
+`gauge spend` says so, with the amount from hopper's log, in a warning that is in no total ([spec 026](specs/026-release-candidate/spec.md)).
 Your own sessions are counted as before.
 
 ## Code in `gauge/`

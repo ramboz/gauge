@@ -222,10 +222,20 @@ def _judge(slice_id, s, pull, decision, by_hopper, now):
     return "open", f"{words}. Last line of the log: {_when(last['at'])}", None
 
 
-def _row(slice_id, s, pull, since, now):
+def _runs(s, since, now):
+    """A slice's runs that count, each marked if it still goes on."""
     running = _running(s, now) if s else None
-    runs = [{**r, "running": r is running} for r in s.get("runs", {}).values()
+    return [{**r, "running": r is running} for r in s.get("runs", {}).values()
             if not since or r["at"] >= since]
+
+
+def _lost(torn, strange):
+    """Whether lines that aren't understood may hide a cost."""
+    return bool(torn) or any(e.get(k) is not None for e in strange for k in ("cost", "run", "cap"))
+
+
+def _row(slice_id, s, pull, since, now):
+    runs = _runs(s, since, now)
     elsewhere = not s or s["step"] == "lost" or bool(
         pull and s["pull"] and pull["number"] != s["pull"])
     s = {} if elsewhere else s  # what the log says of it is about an earlier attempt
@@ -257,10 +267,47 @@ def _git(folder, *args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
+def _log(folder):
+    """Where hopper's log of this folder's clone is, or None outside a git repository."""
+    common = _git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common, "hopper", "log.jsonl") if common else None
+
+
+def not_counted(folder, project, since=None, now=None):
+    """The line of `gauge spend` on what hopper's log says it spent, or None (spec 026-03).
+    `since` is the day as `--since` has it. The amount is the report's without GitHub."""
+    path = _log(folder)
+    if not path:
+        return None
+    try:
+        events, torn, strange = read_log(path)
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        return (f"{project}: hopper's log can't be opened: {e.strerror}. "
+                "What its workers and reviews cost isn't counted here")
+    try:
+        start, readable = since and datetime.strptime(since, "%Y-%m-%d").astimezone(), True
+    except (ValueError, OverflowError, OSError):
+        start, readable = None, False  # `cost.py` took it, so which runs count isn't known
+    now = now or datetime.now(timezone.utc)
+    slices = read_slices(events).values()
+    runs = [r for s in slices for r in _runs(s, start, now)]
+    lost = _lost(torn, strange)
+    if all(r.get("void") for r in runs):
+        if not lost:
+            return None
+        runs = []
+    cost = _costs(runs, lost or any(s["step"] == "lost" for s in slices))["total"]
+    amount = _amount(cost) if readable else "not known"
+    return (f"{project}: not counted here is what hopper's workers and reviews cost: {amount}. "
+            "See `gauge report` in its folder")
+
+
 def build(folder, since=None, now=None):
     now = now or datetime.now(timezone.utc)
-    common = _git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if not common:
+    path = _log(folder)
+    if not path:
         raise ReportError("this folder isn't in a git repository")
     repo = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$",
                      _git(folder, "remote", "get-url", "origin") or "")
@@ -271,7 +318,7 @@ def build(folder, since=None, now=None):
     if pulls is None:
         notes.append("what was merged or closed since hopper ended")
     try:
-        events, torn, strange = read_log(Path(common, "hopper", "log.jsonl"))
+        events, torn, strange = read_log(path)
         log = True
     except OSError as e:
         missing = ("there is no log of hopper in this clone (hopper keeps it in the clone where "
@@ -289,7 +336,7 @@ def build(folder, since=None, now=None):
                      f"({', '.join(kinds)})")
     slices, rows, runs = read_slices(events), [], []
     last = events[-1] if events else {"what": None}  # any later line shows hopper at work again
-    lost = torn or any(e.get(k) is not None for e in strange for k in ("cost", "run", "cap"))
+    lost = _lost(torn, strange)
     ids = {*slices, *(p["slice"] for p in pulls or ())}
     for slice_id in sorted(ids, key=lambda x: ([int(n) for n in re.findall(r"\d+", x)], x)):
         s = slices.get(slice_id, {})

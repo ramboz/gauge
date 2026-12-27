@@ -114,6 +114,7 @@ gauge spend [--by DIMS] [--since YYYY-MM-DD] [--host claude|copilot|codex]
 - Each host has its own table and unit: Claude Code in USD, Copilot CLI in credits, Codex in tokens. They are never added together.
 - What can't be tied to anything is `unattributed`.
 - A session that the host hasn't priced yet is counted in `not_yet_priced`, never as zero.
+- What hopper's workers and reviews cost is in no total. A warning names it for each project of your list that has a run in hopper's log.
 
 `--json` prints one object:
 
@@ -181,7 +182,7 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 ## Honest limits
 
 - **The amounts of `gauge spend` and `gauge status` don't include what the lean hopper's workers and reviews cost.** Those leave no session log. Their cost is
-  in hopper's log, and `gauge report` adds it up. A `servo review` that you start by hand is in neither.
+  in hopper's log, and `gauge report` adds it up. `gauge spend` names it, for each project of your list, in a warning. A `servo review` that you start by hand is in neither.
 - **hopper's log is in the clone it ran in.** In another clone, or on another computer, `gauge report` shows the pull requests, but not their tries and costs.
 - **The log can't tell a running hopper from one that was killed** during a try or a review. The report says until when the run may last.
 - **Amounts are what the host reported.** With a subscription that is an estimate, not a bill.

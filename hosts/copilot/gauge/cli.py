@@ -27,20 +27,25 @@ def run_spend(args) -> int:
     got = spend.collect(since=args.since, host=args.host)
     if args.project and args.project not in {p["id"] for p in registry.load()}:
         got["warnings"].append(f"spend: project {args.project} is not in the registry")
+    # hopper's workers run in Claude Code, and leave no session log (spec 026-03).
+    if args.host in (None, "claude"):
+        lines = (report.not_counted(p["path"], p["id"], args.since) for p in registry.load()
+                 if args.project in (None, p["id"]))
+        got["warnings"].extend(filter(None, lines))
     records = got["records"]
     if args.project:
         records = [r for r in records if r.get("project") == args.project]
     pending = spend.pending(got["unpriced"], args.project)
     shown = (args.host,) if args.host else rollup.HOSTS
     try:
-        report = rollup.rollup(records, pending, by, got["warnings"], shown)
+        rolled = rollup.rollup(records, pending, by, got["warnings"], shown)
     except rollup.MixedUnits as e:
         print(e, file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(report, indent=1, sort_keys=False))
+        print(json.dumps(rolled, indent=1, sort_keys=False))
     else:
-        sys.stdout.write(rollup.markdown(report))
+        sys.stdout.write(rollup.markdown(rolled))
     return 0
 
 
