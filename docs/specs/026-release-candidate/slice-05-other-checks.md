@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_026_05.py
 ---
 
@@ -69,3 +69,9 @@ This adds to criterion 4 of [025-02](../025-gauge-report/slice-02-github.md). It
 - The code is in `gauge/report.py`: `_checks`, `_judge`, `_row`, `text`, and `build` for the sentences under "Not known". `FIELDS` stays.
 - No test of today has to change. One of them wants `merge it` for a slice that is ready by the log alone, and the words of criterion 6 have it.
 - `hosts/` has a copy of `gauge/`. If 026-04 is merged meanwhile, build the packages again and don't merge them by hand.
+
+## Notes
+
+- Which run of `servo` counts is picked as before, as the slice says all stays as today for servo's two. So only a `QUEUED` run beats one with a start time: a new `servo` run
+  that is `WAITING` and has no start time loses to an older passed one, and the report can then still say "merge it". Criterion 2 covers this for the other checks only.
+- A completed check run or a commit status for which GitHub gives no word reads `not known`.

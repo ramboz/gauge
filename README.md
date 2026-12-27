@@ -82,6 +82,8 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
 
 - Tries, costs and reasons come from hopper's log in this clone, the state of a pull request from GitHub. Without `gh` or a network you get what the log says, marked so.
 - If hopper's last run ended early, the report says so at the top: `hopper stopped early at 2026-03-01 23:41: the day's limit: …`.
+- A failed or running check of any kind keeps the report from saying "merge it": it is named after servo's two, and the report says to look first.
+  gauge doesn't know which checks are required, and doesn't see one that hasn't begun to exist.
 - What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
 - With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is, and the report says how many
   earlier runs it leaves out.
@@ -94,10 +96,14 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
  "slices": [{"slice": "001-02", "state": "waiting", "state_from": "github", "decision": false,
              "next": "merge it or close it", "reason": null, "pr": "https://github.com/acme/shop/pull/8",
              "checks": {"servo": "passed", "servo-review": "passed"}, "tries": 2,
+             "other_checks": [], "checks_complete": true,
              "cost": {"builder": {"usd": 1.2, "complete": false, "runs": 2, "unknown_runs": 1,
                                   "running": 0, "cap_usd": 1.5}}}],
  "unreadable_lines": 0, "unknown_kinds": {}, "not_known": []}
 ```
+
+`other_checks` lists the checks besides servo's two that aren't fine, each with its `name`, `workflow` and `result`. It is `null` if the checks aren't known
+at all. `checks_complete` is `false` if GitHub's answer may lack a check. Both are `null` without a pull request from GitHub.
 
 This example is shortened: there are a few more keys. `state` is `merged`, `waiting`, `stuck`, `held_up`, `open` or `closed`.
 
