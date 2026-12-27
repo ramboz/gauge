@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_026_01.py
 ---
 
@@ -45,3 +45,9 @@ Only what `gauge report` says changes, and which values `--since` takes. hopper'
 
 - In `test/test_report.py`, `test_a_pull_request_that_the_log_doesnt_know` pins the old words of criterion 5. Change it to the new ones.
 - The code is in `gauge/cli.py` (`_since`) and `gauge/report.py` (`build`).
+
+## Notes
+
+- `--since` is checked against the two forms before `strptime` reads it, as `fromisoformat` takes more, and more on a later Python. A day at the calendar's end
+  is converted twice, as the report does, so that it is refused here and not with a traceback later.
+- The README's first line under the example of `gauge report` said "hopper's log on this computer" too, and now says "in this clone".
