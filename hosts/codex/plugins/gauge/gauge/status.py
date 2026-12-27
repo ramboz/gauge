@@ -6,11 +6,18 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from gauge import attention, cost, history, hopper, jig, registry, servo, shaper, spend
+from gauge import attention, cost, history, hopper, jig, registry, report, servo, shaper, spend
 from gauge.forecast import RAG, forecast, scope_change
 from gauge.rollup import HOSTS, amount
 
 OPEN = ("candidate", "committed", "shipping", "unknown")
+GO_ON = ("Nothing open in the release plans. What hopper built, what waits for you and what is "
+         "stuck: `gauge report`, in the project's folder.")
+
+
+class _NotCounted(str):
+    """A warning that hopper's cost isn't counted (spec 026-04). `markdown` looks for it, and
+    in JSON it is a warning like any other."""
 
 
 def _newest_reviews(trailers: dict) -> dict:
@@ -102,6 +109,8 @@ def build(project=None, history_days=120, today=None, since=None) -> dict:
             entry["forecast"] = {"forecast": "unknown", "reason": "no-release-plan",
                                  "rag": RAG["unknown"]}
         out.append(entry)
+    lines = (report.not_counted(p["path"], p["id"]) for p in projects)
+    warnings += [_NotCounted(line) for line in lines if line]
     return {"v": 1, "projects": out, "attention": attention.queue(queue_in, today),
             "warnings": list(dict.fromkeys(warnings))}
 
@@ -114,9 +123,9 @@ def _money(cells) -> str:
     return " · ".join(parts) or "none recorded"
 
 
-def markdown(report: dict) -> str:
+def markdown(data: dict) -> str:
     out = ["# gauge status", ""]
-    for p in report["projects"]:
+    for p in data["projects"]:
         out += [f"## {p['id']}", ""]
         if "forecast" in p:
             out += [f"No shaper release plans: {p['specs']} specs, {p['slices']} slices; "
@@ -139,13 +148,14 @@ def markdown(report: dict) -> str:
         out += [f"Project spend: {_money(p['spend'])}"
                 + (f"; sessions not yet priced: {pending}" if pending else "") + ".", ""]
     out += ["## Attention", ""]
-    if not report["attention"]:
-        out.append("Nothing open.")
-    for n, a in enumerate(report["attention"], 1):
+    if not data["attention"]:
+        hopper_ran = any(isinstance(w, _NotCounted) for w in data["warnings"])
+        out.append(GO_ON if hopper_ran else "Nothing open.")
+    for n, a in enumerate(data["attention"], 1):
         why = "; ".join(f"{x['source']}: {x['reason']}" if x["source"] else x["reason"]
                         for x in a["reasons"])
         out.append(f"{n}. tier {a['tier']} · {a['project']} · {a['release']}: {why}")
-    if report["warnings"]:
-        out += ["", "## Warnings", ""] + [f"- {w}" for w in report["warnings"]]
+    if data["warnings"]:
+        out += ["", "## Warnings", ""] + [f"- {w}" for w in data["warnings"]]
     return "\n".join(out).rstrip("\n") + "\n"
 
