@@ -261,8 +261,9 @@ def build(folder, since=None, now=None):
         events, torn, strange = read_log(Path(common, "hopper", "log.jsonl"))
         log = True
     except OSError as e:
-        missing = "there is no log of hopper on this computer" if isinstance(
-            e, FileNotFoundError) else f"hopper's log can't be opened: {e.strerror}"
+        missing = ("there is no log of hopper in this clone (hopper keeps it in the clone where "
+                   "it runs)") if isinstance(e, FileNotFoundError) else \
+            f"hopper's log can't be opened: {e.strerror}"
         if pulls is None:
             raise ReportError(f"{missing}, and GitHub doesn't answer: {why}") from None
         events, torn, strange, log = [], 0, [], False
@@ -291,7 +292,7 @@ def build(folder, since=None, now=None):
         if log and elsewhere:
             lost = True
             notes.append(f"{slice_id}: " + ("another computer has it, so what it spent there isn't "
-                         "known" if s else "not in this computer's log, so its tries and cost "
+                         "known" if s else "not in this clone's log, so its tries and cost "
                          "aren't known"))
         if pulls is not None and not pull and s["pull"]:
             notes.append(f"{slice_id}: GitHub doesn't show its pull request")
