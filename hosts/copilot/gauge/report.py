@@ -130,10 +130,9 @@ def _checks(rollup):
     return found
 
 
-def read_github(folder, repo):
-    """hopper's pull requests, or None, and what isn't known of them."""
-    argv = [GH, "pr", "list", *(["-R", repo] if repo else []), "--state", "all",
-            "--search", "head:hopper/", "--limit", str(LIMIT), "--json", FIELDS]
+def _ask_gh(folder, repo, *args):
+    """What one `gh pr list` printed, or None, and why it gave no answer."""
+    argv = [GH, "pr", "list", *(["-R", repo] if repo else []), "--state", "all", *args]
     env = dict(os.environ, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1")
     try:
         done = subprocess.run(argv, cwd=folder, env=env, stdin=subprocess.DEVNULL, timeout=60,
@@ -144,9 +143,18 @@ def read_github(folder, repo):
         return None, f"`gh` gave no answer ({type(e).__name__})"
     if done.returncode:
         return None, (done.stderr.strip() or f"`gh` failed with {done.returncode}").split("\n")[0]
+    return done.stdout, ""
+
+
+def read_github(folder, repo):
+    """hopper's pull requests, or None, and what isn't known of them."""
+    out, why = _ask_gh(folder, repo, "--search", "head:hopper/", "--limit", str(LIMIT),
+                       "--json", FIELDS)
+    if out is None:
+        return None, why
     pulls = []
     try:
-        answer = json.loads(done.stdout)
+        answer = json.loads(out)
         for p in answer:
             branch = re.fullmatch(r"hopper/(\d+-\d+[a-z]?)", p["headRefName"])
             if not branch or p["isCrossRepository"]:
@@ -161,6 +169,11 @@ def read_github(folder, repo):
                           "checks": _checks(p["statusCheckRollup"])})
     except (ValueError, KeyError, TypeError, AttributeError):
         return None, "the answer of `gh` can't be read"
+    # The search finds nothing also in a repository that `gh` can't see (ADR-0026).
+    if answer == []:
+        out, why = _ask_gh(folder, repo, "--limit", "1", "--json", "number")
+        if out is None:
+            return None, why
     return pulls, f"only the latest {LIMIT} pull requests were asked for" * (len(answer) >= LIMIT)
 
 

@@ -19,7 +19,8 @@ Each run reads its sources, joins them in memory and prints a report.
 ### Where `gauge report` gets its answers
 
 Tries, costs and reasons come from hopper's log, `hopper/log.jsonl` in the project's shared `.git` folder. What became of a pull request, its checks and its labels come from
-GitHub, with one call of `gh pr list`. Where the two differ, GitHub counts, as the log doesn't know what the owner did after hopper ended. gauge doesn't run
+GitHub, with one call of `gh pr list`, and a second one without its search if the first answer is empty, as the search finds nothing also in a repository that `gh`
+can't see ([ADR-0026](decisions/adr-0026-an-empty-answer-is-asked-again.md)). Where the two differ, GitHub counts, as the log doesn't know what the owner did after hopper ended. gauge doesn't run
 `hopper status`, which writes to `.git` ([ADR-0025](decisions/adr-0025-report-from-hoppers-log-and-github.md)). The log may change: lines that gauge doesn't understand are counted
 and shown. [Spec 025](specs/025-gauge-report/spec.md) has the states of a slice.
 
