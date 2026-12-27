@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_026_04.py
 needs: 026-03
 ---

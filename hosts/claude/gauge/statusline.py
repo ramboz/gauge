@@ -19,7 +19,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from gauge import history, jig, registry, shaper, spend
+from gauge import history, jig, registry, report, shaper, spend
 from gauge.forecast import forecast
 from gauge.rollup import HOSTS, amount
 from gauge.status import OPEN, _spend
@@ -116,12 +116,13 @@ def build(text: str, today=None) -> str:
             plans.setdefault(s["release"], "unknown")
     now = datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc)
     cutoff = (now - timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    without = " · without hopper" if report.not_counted(path, project["id"]) else ""
     slug = _release(_branch_folder(payload, folder, project), j["slices"], plans)
     if slug is None:
         cut = bool(_git(path, "rev-list", "-1", f"--before={cutoff}", "HEAD"))
         _, by_project, _ = _spend_safe(start.isoformat())
         cells = None if by_project is None else by_project.get(project["id"], {})
-        return (f"gauge · {project['id']} · {_money(cells)}"
+        return (f"gauge · {project['id']} · {_money(cells)}{without}"
                 + (f" · {WINDOW_DAYS}d" if cut else ""))
     series = history.series(path, WINDOW_DAYS, now=now)["series"].get(slug, [])
     cut = bool(series) and series[0]["at"] == cutoff  # seeded: it existed before the window
@@ -134,7 +135,7 @@ def build(text: str, today=None) -> str:
     done = sum(1 for s in slices if s["status"] == "done")
     cells = None if by_release is None else by_release.get(project["id"], {}).get(slug, {})
     return (f"gauge · {slug} {done}/{len(slices)} · {_rag(fc['rag'])} {fc['forecast']} · "
-            f"{_money(cells)}" + (f" · {WINDOW_DAYS}d" if cut else ""))
+            f"{_money(cells)}{without}" + (f" · {WINDOW_DAYS}d" if cut else ""))
 
 
 def live(stdin, today=None) -> str:
