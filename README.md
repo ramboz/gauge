@@ -80,7 +80,7 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
       tries: 3, at least $1.82 (1 without a known cost, for which hopper counts the cap of $1.50); reviews: 2, $0.20
 ```
 
-- Tries, costs and reasons come from hopper's log on this computer, the state of a pull request from GitHub. Without `gh` or a network you get what the log says, marked so.
+- Tries, costs and reasons come from hopper's log in this clone, the state of a pull request from GitHub. Without `gh` or a network you get what the log says, marked so.
 - If hopper's last run ended early, the report says so at the top: `hopper stopped early at 2026-03-01 23:41: the day's limit: …`.
 - What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
 - With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is, and the report says how many
@@ -182,7 +182,7 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 
 - **The amounts of `gauge spend` and `gauge status` don't include what the lean hopper's workers and reviews cost.** Those leave no session log. Their cost is
   in hopper's log, and `gauge report` adds it up. A `servo review` that you start by hand is in neither.
-- **hopper's log is on the computer it ran on.** `gauge report` shows the pull requests of another computer, but not their tries and costs.
+- **hopper's log is in the clone it ran in.** In another clone, or on another computer, `gauge report` shows the pull requests, but not their tries and costs.
 - **The log can't tell a running hopper from one that was killed** during a try or a review. The report says until when the run may last.
 - **Amounts are what the host reported.** With a subscription that is an estimate, not a bill.
 - **Tying a session to a slice is a best guess** when only the text of the request points to it. The report says how much rests on that.

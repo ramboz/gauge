@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from datetime import date, datetime
 
@@ -44,7 +45,18 @@ def run_spend(args) -> int:
 
 
 def _since(text: str) -> datetime:
-    return datetime.fromisoformat(text).astimezone()
+    """A day or a minute in local time. `fromisoformat` takes more, and more on a later Python."""
+    form = re.fullmatch(r"\d{4}-\d\d-\d\d(T\d\d:\d\d)?", text, re.ASCII)
+    try:
+        if form:
+            at = datetime.strptime(text, "%Y-%m-%dT%H:%M" if form[1] else "%Y-%m-%d")
+            at = at.astimezone()
+            at.astimezone()  # the report converts it again, which can fail at the calendar's ends
+            return at
+    except (ValueError, OverflowError, OSError):
+        pass
+    raise argparse.ArgumentTypeError(
+        f"must be YYYY-MM-DD or YYYY-MM-DDTHH:MM, in local time, not {text!r}")
 
 
 def run_report(args) -> int:

@@ -353,7 +353,44 @@ def test_since_takes_a_day_or_a_minute_in_local_time(shop):
             datetime.fromisoformat(json.loads(out.stdout)["since"])
             == datetime.fromisoformat(when).astimezone()
         )
-    assert run_gauge("report", "--since", "yesterday", cwd=shop.path).returncode == 2
+
+
+@pytest.mark.parametrize(
+    "when",
+    [
+        "yesterday",
+        "",
+        "it's",
+        "2026-02-30",
+        "2026-3-1",
+        "20260301",
+        "2026-W10-1",
+        "2026-03-01T18",
+        "2026-03-01T24:00",
+        "2026-03-01T18:30Z",
+        "2026-03-01 18:30",
+        "2026-03-01\n",
+        "\u0662\u0660\u0662\u0666-03-01",
+    ],
+)
+def test_since_refuses_any_other_value_in_plain_words(shop, when):
+    out = run_gauge("report", f"--since={when}", cwd=shop.path)
+    assert (out.returncode, out.stdout) == (2, "")
+    assert out.stderr.splitlines()[-1] == (
+        "gauge report: error: argument --since: must be YYYY-MM-DD or YYYY-MM-DDTHH:MM, "
+        f"in local time, not {when!r}"
+    )
+
+
+@pytest.mark.parametrize("zone", ["UTC", "Europe/Berlin", "America/New_York"])
+@pytest.mark.parametrize("when", ["0001-01-01", "9999-12-31", "9999-12-31T23:59"])
+def test_since_a_day_far_away_works_or_is_refused(shop, monkeypatch, zone, when):
+    monkeypatch.setenv("TZ", zone)
+    shop.log(*built(0, "001-01", 7))
+    out = run_gauge("report", "--since", when, cwd=shop.path)
+    assert out.returncode in (0, 2) and "Traceback" not in out.stderr, out.stderr
+    if out.returncode:
+        assert out.stderr.splitlines()[-1].endswith(f"in local time, not '{when}'")
 
 
 def tree(root):
@@ -518,7 +555,8 @@ def test_a_pull_request_that_the_log_doesnt_know(shop):
         None,
         None,
     )
-    assert "002-01: not in this computer's log" in shop.text()
+    line = "002-01: not in this clone's log, so its tries and cost aren't known"
+    assert f"  - {line}\n" in shop.text()
 
 
 def test_a_pull_request_that_github_doesnt_show(shop):
@@ -559,15 +597,20 @@ def test_without_gh_installed(shop, monkeypatch):
 
 
 def test_without_a_log(shop):
+    missing = (
+        "there is no log of hopper in this clone (hopper keeps it in the clone where it runs)"
+    )
     out = run_gauge("report", cwd=shop.path)
-    assert (
-        (out.returncode, out.stdout) == (2, "")
-        and "log" in out.stderr
-        and "gh auth login" in out.stderr
+    assert (out.returncode, out.stdout) == (2, "")
+    assert out.stderr == (
+        f"gauge: {missing}, and GitHub doesn't answer: "
+        "To get started with GitHub CLI, please run:  gh auth login\n"
     )
     shop.gh(pr(8, "002-01"))
     out = run_gauge("report", cwd=shop.path)
-    assert out.returncode == 0 and "002-01" in out.stdout and "no log" in out.stdout
+    assert out.returncode == 0 and "002-01" in out.stdout
+    assert f"  - {missing}, so tries and costs aren't known\n" in out.stdout
+    assert f"{missing}, so tries and costs aren't known" in shop.data()["not_known"]
     assert not (shop.path / ".git/hopper").exists()
 
 
