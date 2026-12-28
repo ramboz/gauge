@@ -11,7 +11,7 @@ frame_review: true
 
 Accepted (2026-08-03)
 
-Unblocks [spec 007](../specs/007-project-shape-profiles/spec.md) (project-shape
+Unblocks spec 007 (project-shape
 profiles). Scoped to how Gauge learns a source's *shape*; it does not change the
 observation contract, the two-layer derivation (ADR-0006), or the push transport
 (ADR-0007/0008). Like those ADRs it is buildable under ADR-0001 (the profile is
@@ -24,8 +24,8 @@ config-inline precedence was chosen directly by the owner during shaping.
 
 Gauge's Jig adapter hardcodes the artifact layout to `<repoRoot>/docs/{specs,bugs,decisions,releases}`
 and assumes **one repository is one portfolio entry**. Both break on the real
-validation corpus (`docs/inbox.md`): `mystique` keeps its jig artifacts under
-`docs/opportunities/cwv/…` (Pattern B), and `personalization-workspace` keeps
+validation corpus (`docs/inbox.md`): one project keeps its jig artifacts under
+a folder of its own below `docs/` (Pattern B), and another keeps
 three sub-projects under `tracks/<name>/…` with no root `docs/specs` (Pattern C).
 
 Specs 005 (central ingest) and 006 (edge client + skill) are the **transport**
@@ -107,7 +107,7 @@ the schema, mirroring the observation-v1 dual-validation pattern.
 
 **Becomes easier:**
 
-- Observing Pattern B/C projects: `mystique` and `personalization-workspace` become
+- Observing Pattern B/C projects: both reference projects become
   first-class without touching the observation contract or derivation.
 - A single shape contract consumed by both transports — the pull collector today,
   the edge skill later — with no divergence.
@@ -181,4 +181,4 @@ the schema, mirroring the observation-v1 dual-validation pattern.
   **not** change ADR-0011's authoring policy: values remain human-curated
   literals, never inferred from source prose. No `project-profile-v1` version
   bump. See
-  [spec 010](../specs/010-multi-entry-goal-deadline/spec.md).
+  spec 010.

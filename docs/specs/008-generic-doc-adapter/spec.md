@@ -15,7 +15,7 @@ convention as if it were the generic notion of a spec: `scanSpecs` reads only
 `<specsDir>/<dir>/spec.md`, so a project whose specs are **flat**
 `specs/<name>.md` files observes as a blank "execution signal unsupported" card.
 Onboarding the validation corpus (spec 007-03) surfaced a real driver —
-`mystique/docs/superpowers` — whose `specs/` folder holds flat, dated design
+`a-project/docs/superpowers` — whose `specs/` folder holds flat, dated design
 docs. Flat-file-per-spec is a legitimate, common convention; enforcing jig's
 opinion makes Gauge non-generic against exactly the heterogeneous corpus it
 exists to observe.

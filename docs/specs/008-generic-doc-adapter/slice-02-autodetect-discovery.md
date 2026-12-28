@@ -14,7 +14,7 @@ arch_review: true
 **Goal:** Onboarding a flat-spec project is **zero-touch** — `specLayout: auto`
 resolves nested-vs-flat by inspection, and 007-03's `discoverProfile` /
 `npm run onboard` **detect and emit** the layout per entry, so a user runs one
-command against `mystique` and gets a ready-to-paste profile that renders
+command against the reference project and gets a ready-to-paste profile that renders
 `superpowers` correctly without hand-authoring `specLayout`.
 
 **DoR:**
@@ -34,7 +34,7 @@ command against `mystique` and gets a ready-to-paste profile that renders
    drop-in and renders correctly with no hand-editing. `nested` roots emit no
    `specLayout` (007 identity preserved: a jig repo's proposal is unchanged).
 3. **`onboard` on the real corpus is correct and drop-in.** `npm run onboard
-   --path <mystique>` proposes an entry for `docs/superpowers` carrying
+   --path <project>` proposes an entry for `docs/superpowers` carrying
    `specLayout: flat` (alongside the existing `docs/opportunities/cwv` nested
    entry); the emitted profile validates and, pasted into `gauge.config.json`,
    renders `superpowers` as "N documents · completion unknown". Read-only; source
@@ -47,7 +47,7 @@ command against `mystique` and gets a ready-to-paste profile that renders
 - [x] All ACs pass; full suite green (no regressions).
 - [x] Coverage: `auto` detection (nested/flat/mixed), discovery emission of
       `specLayout` (flat emitted, nested omitted), read-only real-corpus smoke
-      (`mystique` → cwv nested + superpowers flat), purity assertion.
+      (the reference project → cwv nested + superpowers flat), purity assertion.
 - [x] Reviewed (compliance + craft + arch).
 - [x] Deviation log + Reconciliation sweep produced.
 - [x] `docs/refinement-todo.md` updated for any deferred decisions (none surfaced).
@@ -74,12 +74,12 @@ end-to-end from one command.
   brief allowed reusing an existing multi-root fixture, but `proj-multiroot`'s
   `docs/superpowers` is nested and existing tests assert its exact byte-identical
   proposal shape. A fresh `proj-mixed` (one nested `docs/opportunities/cwv` + one
-  flat `docs/superpowers`, mirroring mystique) keeps those assertions intact.
+  flat `docs/superpowers`, mirroring the reference project) keeps those assertions intact.
 - **Real-corpus smoke uses a targeted `readdirSync` before/after comparison, not
   the full-tree `snapshot()` helper.** `snapshot()` walks the entire tree; run
-  against the live mystique repo (a large, unbounded real `docs/`) it hung the
+  against the live reference repo (a large, unbounded real `docs/`) it hung the
   suite. The read-only assertion was narrowed to the two directories the run
-  touches (`cwv/specs`, `superpowers/specs`); `discoverProfile(mystique)` itself
+  touches (`cwv/specs`, `superpowers/specs`); `discoverProfile(project)` itself
   runs in ~6ms. The guard skips cleanly when the corpus is absent.
 
 ### Reconciliation sweep

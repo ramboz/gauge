@@ -33,7 +33,7 @@ The fixes the issue suggests, other than a cache, fall short:
 
 A parsed log also depends on other logs: calls already counted in another log, Codex
 fork history, and project names. Only `cost.py` knows all of that. So the owner chose,
-on 2026-12-21, to add the cache to `cost.py` (jig spec 155), not to gauge.
+on 2026-12-21, to add the cache to `cost.py`, not to gauge.
 
 ## Expected
 
@@ -41,7 +41,7 @@ A repeat run reads only the logs that changed, and the output is the same.
 
 ## How it is fixed
 
-- jig spec 155 adds `cost.py --cache DIR`.
+- jig adds `cost.py --cache DIR`.
 - gauge pins a `cost.py` that has the option and passes
   `<user cache>/gauge/cost-cache`, its own folder. gauge never writes to host logs.
 - A `$GAUGE_COST_PY` from before spec 155 rejects `--cache`. gauge then runs it again

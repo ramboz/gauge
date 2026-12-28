@@ -1,8 +1,3 @@
-# Bug Status Board
+# Bugs
 
-> Defects tracked under jig v2 (history). New bugs follow jig v3's `fix` skill
-> (see [AGENTS.md](../../AGENTS.md)).
-
-| ID | slug | severity | tier | status | reproduces? | regression test | claimed_by | escalated_to | Notes |
-|----|------|----------|------|--------|-------------|-----------------|------------|--------------|-------|
-| 001 | missing-worktree-fixture |  | standard | DONE | yes | test/scan.test.mjs::worktree-only docs | main |  | narrow fixture ignore exception; 29/29 tests green |
+Notes on bugs that were fixed in version 1. New bugs are fixed with a test that fails on the old code, and get no file here.

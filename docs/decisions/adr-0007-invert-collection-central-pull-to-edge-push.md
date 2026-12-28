@@ -13,7 +13,7 @@ Accepted (2026-08-03)
 
 This ADR is a forward-looking frame decision for the team/organization tier named
 as a long-term direction in [product-vision.md](../product-vision.md). It does not
-change the committed local MVP ([local-portfolio-loop](../releases/local-portfolio-loop.md)),
+change the committed local MVP (local-portfolio-loop),
 which stays central-pull and single-user. It is recorded now so the team-tier
 evolution is shaped against the observation contract rather than improvised later.
 

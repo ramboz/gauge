@@ -14,7 +14,7 @@ arch_review: true
 **Goal:** The adapter reads a **flat** `specs/<name>.md` layout (declared via a
 new profile-v1 `specLayout` capability) and reports honest completion — a root
 with no recognized delivery status observes as **"N documents · completion
-`unknown`"**, never a false `0%` — so `mystique/docs/superpowers` flips from a
+`unknown`"**, never a false `0%` — so `a-project/docs/superpowers` flips from a
 blank "unsupported" card to a truthful one, while every existing jig card stays
 byte-identical.
 
@@ -62,7 +62,7 @@ byte-identical.
 - [x] Coverage: flat-layout reading, `specLayout` schema/validator validity,
       status-absent → `unknown` (not 0%), jig-preset byte-identical regression,
       empty-declared-root → no card, and a read-only real-corpus smoke against
-      `mystique/docs/superpowers` (flips blank → "N documents · unknown", source
+      `a-project/docs/superpowers` (flips blank → "N documents · unknown", source
       untouched).
 - [x] Reviewed (compliance + craft + arch).
 - [x] Deviation log + Reconciliation sweep produced.

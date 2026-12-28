@@ -26,7 +26,7 @@ the edge client shaped in
 slice 005-01.
 
 This spec is the push alternative to the "least-privilege scheduled collector"
-line in the [secure-small-team-hosting](../../releases/secure-small-team-hosting.md)
+line in the secure-small-team-hosting
 release plan. Multi-tenant hosting and the ADR-0001 runtime question stay with
 that release; slice 005-01 targets the existing zero-dependency loopback server.
 

@@ -23,8 +23,8 @@ hygiene concern, not a per-sub-project one.
 That choice produced misleading output for multi-entry repos (ADR-0009 "Pattern
 C", where one config project's `profile.entries` expand into N cards sharing one
 repository). Because the same repo-wide list was attached to every entry, the
-mystique repo showed an identical worktree-doc warning on both its CWV and
-Superpowers cards, and the personalization repo showed the same list on all three
+first such repo showed an identical worktree-doc warning on both its
+cards, and a second repo showed the same list on all three
 `tracks/*` cards. The owner flagged this as wrong: a worktree should be
 attributed to the project it actually touches.
 
@@ -35,7 +35,7 @@ branch, already-merged docs missing from that branch were mislabeled
 "worktree-only" (fixed earlier in commit `c6eac77` by comparing against mainline
 refs). Second, a fully-merged worktree — one whose HEAD is an ancestor of a
 mainline ref — still contributed docs it had merged and that mainline later
-deleted or moved (e.g. mystique `strange-zhukovsky`: merged, 0 commits ahead, yet
+deleted or moved (e.g. one worktree: merged, 0 commits ahead, yet
 125 docs flagged), because the mainline *current tree* no longer held them.
 
 ## Decision Options Considered
@@ -95,8 +95,8 @@ untracked-draft refinement above lands in the commit that carries this ADR.
 
 **Becomes easier:**
 - Multi-entry repos read honestly: each project card shows only the worktree
-  docs it owns. Real-world effect — mystique CWV 149→13, Superpowers →0;
-  personalization `tracks/*` →0 (their at-risk docs live under `docs/`, outside
+  docs it owns. Real-world effect — one project 149→13, its sibling →0;
+  the `tracks/*` of another repo →0 (their at-risk docs live under `docs/`, outside
   any `tracks/` root); jig unchanged at 22.
 - Counts reflect genuinely at-risk docs: stale, already-merged worktrees no
   longer inflate any card.
@@ -126,7 +126,7 @@ here explicitly as an assumption. Never assert an unverified claim as fact._
 _Risk-gated: omit this section (or write "None") when the decision has no
 unverified load-bearing assumptions — do not pad with boilerplate._
 
-- The real-world counts (mystique CWV 149→13, Superpowers/tracks →0) were
+- The real-world counts (149→13, and →0 for the others) were
   produced by running the landed `scanProject` against the actual repos, not
   estimated.
 - Verified against `src/scan.mjs` at commit `128e351` and its regression tests

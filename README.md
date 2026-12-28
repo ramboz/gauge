@@ -203,9 +203,9 @@ the first one is ready you see `gauge · owner/name · …`. `--live` works it o
 | [Vision](docs/product-vision.md) | Why gauge exists, and what it won't become |
 | [Architecture](docs/architecture.md) | Where the numbers come from, and what isn't seen |
 | [AGENTS.md](AGENTS.md) | How to work on gauge |
-| [Earlier decisions](docs/lean/decisions.md) | What still holds, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports), [0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md) (`gauge report`), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
+| [Decisions](docs/lean/decisions.md) | Which ones hold, among them [0019](docs/decisions/adr-0019-pegboard-spend-and-release-lens.md) (what gauge reports), [0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md) (`gauge report`), [0020](docs/decisions/adr-0020-python-stdlib-runtime.md) (Python), [0021](docs/decisions/adr-0021-host-is-the-ui.md) (no screen of its own), [0022](docs/decisions/adr-0022-spend-record-and-attribution.md) (costs) and [0023](docs/decisions/adr-0023-jig-v3-plugin-and-sibling-tooling.md) (packages) |
 
-Other pages in `docs/` describe earlier versions, such as [the plan of version 1](docs/releases/gauge-v1.md).
+The code behind `gauge spend` and `gauge status` came with [version 1](docs/releases/gauge-v1.md).
 
 The first version and its design were made by **[@Kyarha](https://github.com/Kyarha)** and shared in
 [jig issue 91](https://github.com/ramboz/jig/issues/91). License: [MIT](LICENSE).

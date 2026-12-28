@@ -1,7 +1,7 @@
 # ADR-0002 — Compass snapshot contract: docs/status/compass-history.jsonl
 
 - **Status:** Accepted (2026-07-13)
-- **Spec:** [002-03 compass-snapshot](../specs/002-dashboard-mvp/slice-03-compass-snapshot.md)
+- **Spec:** 002-03 compass-snapshot
 
 ## Context
 
@@ -45,7 +45,7 @@ One JSON object per line, appended at the end of each compass run:
 ## Consequences
 
 - The compass skill needs a one-paragraph addition — see
-  [compass-integration.md](../compass-integration.md).
+  compass-integration.md.
 - History accrues from day one of adoption; evolution graphs (future spec)
   need no migration.
 - A project without the file simply shows "no compass snapshot yet".

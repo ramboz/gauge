@@ -36,7 +36,7 @@ Verified from the current checkout (2026-08-02):
 - Analytics is a fold over the observation history that does not yet exist.
 
 The committed MVP is single-user, local, and single-repository-per-project (see
-[local-portfolio-loop](../releases/local-portfolio-loop.md)). Both concerns
+local-portfolio-loop). Both concerns
 already depend on the same adapter → observation → history pipeline fixed by
 ADR-0004 and ADR-0005.
 

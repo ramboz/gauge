@@ -74,7 +74,7 @@ Implemented in `src/scan.mjs` (`indexPullRequests`, `resolveRepoPullRequests`,
   proxy's residual ambiguity (merged/closed/no-PR misread as in-review) is
   resolved.
 - Works against enterprise GitHub with no extra config — `gh` resolves the host
-  from the repo's remote (verified: an Adobe `git.corp.adobe.com` PR resolved).
+  from the repo's remote (verified: a PR on an enterprise host resolved).
 
 **Becomes harder:**
 - A second code path to keep coherent with the proxy, and a config/env surface.
@@ -108,8 +108,8 @@ _Risk-gated: omit this section (or write "None") when the decision has no
 unverified load-bearing assumptions — do not pad with boilerplate._
 
 - Verified against the live portfolio with resolution on: `spec-096-jig-ceremony`
-  resolved to `github.com/ramboz/jig` PR #194 (OPEN) and `mystique-pr-4008` to an
-  enterprise `git.corp.adobe.com` PR #4077 (OPEN) — confirming `gh` host
+  resolved to `github.com/ramboz/jig` PR #194 (OPEN) and another worktree to a PR (OPEN)
+  on an enterprise host — confirming `gh` host
   inference and the branch/commit match both work.
 - `gh pr list --json` fields (`number,url,state,headRefName,headRefOid`) were run
   against a real repo, not assumed.

@@ -26,7 +26,7 @@ and shown. [Spec 025](specs/025-gauge-report/spec.md) has the states of a slice.
 
 ### What the older commands don't see
 
-They were made for the earlier jig v3, servo v1 and hopper v0, and they read those tools' files: hopper's `.hopper/passes.jsonl` and servo's ledger. The lean hopper
+They were made for earlier versions of the other tools, and they read the files of those: hopper's `.hopper/passes.jsonl` and servo's ledger. The lean hopper
 and servo write neither, and hopper's workers leave no session log. So the amounts of `gauge spend` and `gauge status` don't include what the lean hopper's workers cost.
 `gauge spend` and `gauge status` say so, with the amount from hopper's log, in a warning that is in no total, and the statusline says `· without hopper` ([spec 026](specs/026-release-candidate/spec.md)).
 Your own sessions are counted as before.
@@ -61,4 +61,4 @@ how much rests on which evidence.
 - **Private data stays on the computer.** The list of projects and all reports are the owner's. Test data is invented.
 - gauge writes only to its own cache folder: the pinned `cost.py`, session logs already read, and the statusline.
 
-Which earlier decisions still hold is in [decisions.md](lean/decisions.md).
+Which decisions hold is in [decisions.md](lean/decisions.md).

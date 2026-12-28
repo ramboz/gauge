@@ -1,6 +1,6 @@
-# Earlier decisions, and what became of them
+# Decisions, and which of them hold
 
-Every decision made before the lean version, one line each. The files are in [docs/decisions/](../decisions/) and are not edited. Where a file's
+Every decision, one line each. The files are in [docs/decisions/](../decisions/) and are not edited. Where a file's
 status says something else, this list counts for the lean version on this branch.
 
 - **Kept**: holds for the lean version, under the same number.
