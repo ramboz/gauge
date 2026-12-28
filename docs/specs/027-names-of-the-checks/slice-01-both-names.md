@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_027_01.py
 ---
 
@@ -13,3 +13,7 @@ tests: acceptance/test_027_01.py
 4. **They are no "other checks".** A name that only looks like one is: a commit status `servo-tests-and-rules`, or a check run `servo-code-review`.
 5. **If one check is there under both names, the newest counts.**
 6. **One that isn't there is shown under the new name if the other of the two has its new name,** and under the old one otherwise.
+
+## Notes
+
+- The names from GitHub are only in the text. `--json` has no field for them, as 026-05 fixed its fields.

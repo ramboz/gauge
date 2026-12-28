@@ -932,3 +932,15 @@ def test_at_100_checks_or_without_any_list_they_arent_known(shop):
 def test_the_log_alone_doesnt_say_merge_it_outright(shop):
     shop.log(*built(0, "001-01", 7))
     assert shop.one()["next"].startswith("see on GitHub whether every check has passed")
+
+
+def test_a_new_name_is_shown_also_for_a_check_that_is_not_there(shop):
+    """servo's checks have new names since 027. A queued one, without a start, is the newest."""
+    pull = pr(7, "001-01")
+    old = pull["statusCheckRollup"][0]
+    pull["statusCheckRollup"] = [old, {**old, "name": "servo-tests-and-rules", "status": "QUEUED",
+                                       "conclusion": "", "startedAt": None}]
+    shop.log(*built(0, "001-01", 7))
+    shop.gh(pull)
+    assert shop.one()["checks"] == {"servo": "pending", "servo-review": "not run"}
+    assert "servo-tests-and-rules pending, servo-code-review not run" in shop.text()
