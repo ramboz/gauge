@@ -1,6 +1,6 @@
 # gauge: guide for agents
 
-You are on `v1-lean`, the branch where gauge is fitted to the leaner jig, servo and hopper. It is not released.
+You are on `v1-lean`, the branch where gauge is fitted to the leaner jig, servo and hopper. Its betas are released from here, `v1.0.0-beta.5` is the first.
 
 ## What gauge does
 

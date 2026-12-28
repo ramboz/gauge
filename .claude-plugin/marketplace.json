@@ -9,7 +9,8 @@
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/ramboz/gauge.git",
-        "path": "hosts/claude"
+        "path": "hosts/claude",
+        "ref": "v1.0.0-beta.5"
       },
       "description": "What hopper built, what waits for you and what is stuck, where AI spend went, and whether each release will hold: a read-only lens on the pegboard."
     }

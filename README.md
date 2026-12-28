@@ -4,8 +4,7 @@
 
 gauge tells you what your AI agents built, what it cost, and what is stuck. It is a command-line tool that only reads.
 
-**This is the `v1-lean` branch. It is not released and still being built**, by [the plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md).
-The released version is on [`main`](https://github.com/ramboz/gauge/tree/main).
+**This is a beta, `v1.0.0-beta.5`, from the branch `v1-lean`.** The betas before it, and [`main`](https://github.com/ramboz/gauge/tree/main), don't have `gauge report`.
 
 | Command | Answers | State |
 |---|---|---|
@@ -22,10 +21,10 @@ For one person who has agents build things in one or more projects. If you only 
 
 ## Set-up
 
-You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login. There is no release of this branch, so you run it from a clone:
+You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login. You run it from a clone of the release:
 
 ```sh
-git clone --branch v1-lean https://github.com/ramboz/gauge.git ~/gauge-lean
+git clone --branch v1.0.0-beta.5 https://github.com/ramboz/gauge.git ~/gauge-lean
 ```
 
 Now `gauge report` works, in the folder of a project that hopper builds:
