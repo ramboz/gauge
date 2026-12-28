@@ -20,6 +20,10 @@ FIELDS = ("number,url,title,state,isDraft,isCrossRepository,headRefName,labels,c
 ROLLUP = 100  # `gh` gets no more checks than this of a pull request
 NO_START = (None, "", "0001-01-01T00:00:00Z")
 FINE = ("SUCCESS", "SKIPPED", "NEUTRAL")
+# servo's two checks: the key in `--json`, which is the old name too, the new name (servo's
+# decision 0057), the kind of check, and where GitHub's answer has its name and its result.
+SERVO = (("servo", "servo-tests-and-rules", "CheckRun", "name", "conclusion"),
+         ("servo-review", "servo-code-review", "StatusContext", "context", "state"))
 # The kinds of line in hopper's log that move a slice on, and where one is that isn't finished.
 STEPS = {"claim": "claimed, no try yet", "lost": "",
          "start": "try {n} has ended, and nothing more is logged", "failed": "try {n} has failed",
@@ -130,7 +134,7 @@ def _others(rollup):
             raise ValueError(f"a check of an unknown kind: {kind}")
         run = kind == "CheckRun"
         name = c["name" if run else "context"]
-        if name == ("servo" if run else "servo-review"):
+        if name in SERVO[not run][:2]:
             continue
         key, start = (kind, name, c.get("workflowName")), c.get("startedAt")
         age = (run and c.get("status") != "COMPLETED" and start in NO_START, start or "")
@@ -150,18 +154,25 @@ def _others(rollup):
     return found
 
 
+class Checks(dict):
+    """The results by their keys in `--json`. `names` are those that GitHub shows."""
+    names = ()
+
+
 def _checks(rollup):
     """The results of servo's two checks. Without a list, or with a full one, one that
     isn't there is not known."""
     absent = "NOT_KNOWN" if rollup is None or len(rollup) >= ROLLUP else "NOT_RUN"
-    found = {}
-    for name, kind, label, key in (("servo", "CheckRun", "name", "conclusion"),
-                                   ("servo-review", "StatusContext", "context", "state")):
-        mine = [c for c in rollup or () if c["__typename"] == kind and c[label] == name]
+    found, names = Checks(), {}
+    for name, new, kind, label, key in SERVO:
+        mine = [c for c in rollup or () if c["__typename"] == kind and c[label] in (name, new)]
         last = max(mine, key=lambda c: (c.get("status") == "QUEUED", c.get("startedAt") or ""),
                    default={key: absent})
         word = last.get(key) or "PENDING"
         found[name] = CHECKS.get(word, word.lower().replace("_", " "))
+        names[name] = last.get(label)
+    renamed = any(names[name] == new for name, new, *_ in SERVO)
+    found.names = [names[name] or (new if renamed else name) for name, new, *_ in SERVO]
     return found
 
 
@@ -464,7 +475,7 @@ def text(data):
             reason = "" if r["state"] == "merged" else _short(r["reason"])
             label = "note" if r["state"] == "waiting" else "why"
             checks = r["checks"] and r["state"] not in ("merged", "closed") and ", ".join(
-                [f"{k} {v}" for k, v in r["checks"].items()]
+                [f"{name} {v}" for name, v in zip(r["checks"].names, r["checks"].values())]
                 + [f"{c['name']} {c['result']}" for c in r["other_checks"] or ()])
             cost = "tries and cost not known" if r["cost"] is None else _spent(
                 r["cost"], r["tries"]) if r["cost"]["total"]["runs"] else f"no run{since}"

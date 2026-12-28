@@ -83,6 +83,7 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
 - If hopper's last run ended early, the report says so at the top: `hopper stopped early at 2026-03-01 23:41: the day's limit: …`.
 - A failed or running check of any kind keeps the report from saying "merge it": it is named after servo's two, and the report says to look first.
   gauge doesn't know which checks are required, and doesn't see one that hasn't begun to exist.
+- servo's two checks also have new names, `servo-tests-and-rules` and `servo-code-review`. The report shows the ones that GitHub has. `--json` keeps the keys `servo` and `servo-review` for both.
 - What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
 - With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is, and the report says how many
   earlier runs it leaves out.

@@ -28,7 +28,7 @@ don't follow them, and don't correct them. What still reads `draft` there was ne
 
 ## What to work on
 
-[027-01](docs/specs/027-names-of-the-checks/slice-01-both-names.md) is ready to build. The next plan is spec 028: numbers up to 027 are used, also those of plans that were deleted. New decisions start at 0027.
+No slice is ready. The next plan is spec 028: numbers up to 027 are used, also those of plans that were deleted. New decisions start at 0027.
 Forecasts, `gauge status` and the statusline are parked: keep them working, and add nothing.
 
 The betas are released from the branch `v1-lean`. [`gauge report`](docs/specs/025-gauge-report/spec.md) rests on [ADR-0025](docs/decisions/adr-0025-report-from-hoppers-log-and-github.md) and
