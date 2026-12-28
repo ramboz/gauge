@@ -1,6 +1,6 @@
 # Refinement todo: gauge
 
-Open questions about the parked commands, each with what would bring it up again. Nothing here is planned.
+Open questions, most of them about the parked commands, each with what would bring it up again. Nothing here is planned.
 
 ## Reports
 

@@ -26,7 +26,7 @@ foreign-status half of ADR-0010 sub-decision 3 that 008-01 left driverless (008-
 handles only the status-**absent** path the real corpus exercises).
 
 **Why deferred (not built now):**
-- The only real driver in the corpus (`a-project/docs/superpowers`) has
+- The only real driver in the corpus (`a-project/docs/areas/two`) has
   status-**absent** files and design-review prose (`Approved`), not a foreign
   *delivery* vocabulary — handled by 008-01's absent-status path.
 - Building a declarable/foreign-status vocabulary now would be speculative

@@ -14,7 +14,7 @@ arch_review: true
 **Goal:** The adapter reads a **flat** `specs/<name>.md` layout (declared via a
 new profile-v1 `specLayout` capability) and reports honest completion — a root
 with no recognized delivery status observes as **"N documents · completion
-`unknown`"**, never a false `0%` — so `a-project/docs/superpowers` flips from a
+`unknown`"**, never a false `0%` — so `a-project/docs/areas/two` flips from a
 blank "unsupported" card to a truthful one, while every existing jig card stays
 byte-identical.
 
@@ -62,7 +62,7 @@ byte-identical.
 - [x] Coverage: flat-layout reading, `specLayout` schema/validator validity,
       status-absent → `unknown` (not 0%), jig-preset byte-identical regression,
       empty-declared-root → no card, and a read-only real-corpus smoke against
-      `a-project/docs/superpowers` (flips blank → "N documents · unknown", source
+      `a-project/docs/areas/two` (flips blank → "N documents · unknown", source
       untouched).
 - [x] Reviewed (compliance + craft + arch).
 - [x] Deviation log + Reconciliation sweep produced.
@@ -71,7 +71,7 @@ byte-identical.
 
 **Anti-horizontal-phasing check:** After this slice, onboarding a flat-spec repo
 and pasting the discovered/authored profile renders a truthful card
-(`superpowers`: blank → "N documents · completion unknown") where Gauge was
+(`two`: blank → "N documents · completion unknown") where Gauge was
 previously blind — end-to-end, observable on the dashboard.
 
 ### Deviation log (after reconciliation)
@@ -88,7 +88,7 @@ previously blind — end-to-end, observable on the dashboard.
   count"). The observation contract and its validators are unchanged.
 - **The dashboard card renders "Execution signal unknown.", not the literal
   "N documents · completion unknown".** The tier-1 invariant AC3 pins is
-  delivered end-to-end: `superpowers` flips from a blank "unsupported" card to a
+  delivered end-to-end: `two` flips from a blank "unsupported" card to a
   truthful `unknown` card (a visible dashboard change), and no false `0%` is
   ever shown. But the card renderer (`public/index.html:49`) does not yet consume
   the count, because doing so today means parsing the diagnostic reason string —

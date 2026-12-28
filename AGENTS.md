@@ -23,8 +23,8 @@ workers, gauge reports.
 | [docs/conventions.md](docs/conventions.md) | Rules for the product, the code and the data. Only the owner changes it |
 | [docs/lean/decisions.md](docs/lean/decisions.md) | Which decisions hold |
 
-These, the [README](README.md) and the [vision](docs/product-vision.md) say what is true now. `docs/specs/`, `docs/bugs/`, `docs/research/` and `docs/releases/` are records of finished work:
-don't follow them, and don't correct them.
+These, the [README](README.md) and the [vision](docs/product-vision.md) say what is true now. `docs/specs/`, `docs/bugs/`, `docs/research/` and `docs/releases/` are records of earlier work:
+don't follow them, and don't correct them. What still reads `draft` there was never built, and isn't open work.
 
 ## What to work on
 
