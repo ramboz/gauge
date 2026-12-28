@@ -1,4 +1,4 @@
-name: CI
+name: Tests, style and packages
 
 # Slice 017-03, copied from hopper main (6df464c): tests on the 3.9 floor and 3.12, a
 # pinned ruff, and (slice 021-01) manifest validation and the host-package drift guard.
@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   test:
+    name: on Python ${{ matrix.python-version }}
     # Pinned like servo and hopper: the latest image dropped the prebuilt Python 3.9.
     runs-on: ubuntu-24.04
     strategy:
