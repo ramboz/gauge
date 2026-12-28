@@ -112,7 +112,7 @@ _Risk-gated: omit this section (or write "None") when the decision has no
 unverified load-bearing assumptions — do not pad with boilerplate._
 
 - The push-proxy classification was validated against the live portfolio: on the
-  real repos, `mystique-pr-*` review worktrees classify as **pushed**,
+  real repos, review worktrees classify as **pushed**,
   `spec-096-jig-ceremony` (local, recent) as **active**, and `sad-jepsen`
   (local, June commit) as **stale** — matching intent.
 - The 7-day window reuses the value already used for compass staleness

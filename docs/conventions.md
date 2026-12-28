@@ -1,7 +1,6 @@
 # Conventions
 
-> **Changes to this file need the owner's approval.** Shortened for the lean version on 2026-12-25, with the owner's approval of the
-> [lean plan](https://github.com/ramboz/jig/blob/v3-lean/docs/lean/plan.md). How to work on this branch is in [AGENTS.md](../AGENTS.md).
+> **Changes to this file need the owner's approval.** How to work here is in [AGENTS.md](../AGENTS.md).
 
 ## Product
 
@@ -27,5 +26,4 @@
 
 - An old decision file is never edited. A change of mind is a new file that says what it replaces. Only the owner accepts it.
 - Commit titles are conventional, with a scope: `feat(spend): …`, `docs(specs): …`. Lower case after the colon, no full stop at the end.
-
-The workflow of jig v3 (trailers, `jig check`, `jig teeth`) doesn't apply on this branch.
+- The workflow of the old jig v3 (trailers, `jig check`, `jig teeth`) doesn't apply.

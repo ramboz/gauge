@@ -3,7 +3,7 @@
 gauge never copies cost.py: it runs `$GAUGE_COST_PY` (a jig checkout's copy) or a copy
 fetched once from GitHub at the pinned commit into the user cache, checked against its
 pinned SHA-256. cost.py keeps each log's parsed result in gauge's own cache folder
-(`--cache`, jig spec 155), so a repeat run reads only the logs that changed. Records are
+(`--cache`), so a repeat run reads only the logs that changed. Records are
 checked against spend-record v1 before use. Sessions the host has not priced yet come
 back as `not_yet_priced`; they never become an amount of 0.
 """
@@ -18,7 +18,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# jig v3-poc at the merge of jig PR #349 (spec 155), after tag v3.0.0-beta.14 (718b49f).
+# jig v3-poc at the merge of jig PR #349, after tag v3.0.0-beta.14 (718b49f).
 # Since that pin, cost.py gained `--cache DIR`, which keeps each log's parsed result so a
 # repeat run reads only the logs that changed (bug 005). Output is the same with or
 # without it, and the spend-record format is unchanged.
@@ -152,7 +152,7 @@ def run(since=None, host=None, timeout=600) -> dict:
     try:
         out = subprocess.run(cached, capture_output=True, text=True, timeout=timeout)
         if out.returncode == 2 and "unrecognized arguments: --cache" in out.stderr:
-            # a $GAUGE_COST_PY from before jig spec 155: the same records, read slowly
+            # a $GAUGE_COST_PY from before `--cache`: the same records, read slowly
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise CostError(f"spend: cannot run {script} ({e})") from None

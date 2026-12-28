@@ -35,7 +35,7 @@ generic notion of a spec, so projects with a valid non-jig spec layout observe a
 blank.
 
 Gauge is a **portfolio observer**: the core consumes normalized observations,
-and an **adapter** ([glossary](../memory/glossary.md)) is "an optional read-only
+and an **adapter** (glossary) is "an optional read-only
 translator from a source convention into Gauge observations." The single shipped
 adapter is `jig` (`src/scan.mjs`). Probing it (2026-08-03) shows it hardcodes
 **jig's** conventions rather than a generic notion of a spec:
@@ -58,7 +58,7 @@ is real but unexercised … exercised by synthetic fixtures only until a real
 project needs it").
 
 A real project now needs it. Onboarding the validation corpus (spec 007-03,
-verified read-only 2026-08-03) surfaced **`mystique/docs/superpowers`**: a
+verified read-only 2026-08-03) surfaced **a folder of plans in one project**: a
 `specs/` folder of **flat, dated design docs** (`2026-06-24-…-design.md`). None
 use **YAML frontmatter**, so the jig adapter (nested layout + frontmatter
 `status:`) sees neither the layout nor the status and renders a blank "execution
@@ -138,7 +138,7 @@ preset.** Four load-bearing sub-decisions pin the boundary:
    (sub-decision 3) — extracting a status string is not the same as having a
    completion signal. **Prose-status *extraction* is explicitly deferred, not
    built:** the corpus has **no** project that encodes a *delivery* status in
-   prose (superpowers' prose `Status: Approved` is design-review state, not
+   prose (that folder's prose `Status: Approved` is design-review state, not
    work-completion — see sub-decision 3 and Assumptions). Per jig's grounding
    discipline (spec 007 A1: carry unexercised variance, don't build it), a
    `statusSource: prose|frontmatter|none` enum is noted as the extensibility
@@ -152,7 +152,7 @@ preset.** Four load-bearing sub-decisions pin the boundary:
    status, completion is **`unknown`** — the floor. **This is a deliberate change
    to today's rollup, and grounding it honestly matters:** `progressOf`
    (`src/lib.mjs`) currently credits `done = by.DONE` but puts every other case in
-   `denom = total - abandoned`. With prose extraction deferred, superpowers' four
+   `denom = total - abandoned`. With prose extraction deferred, that folder's four
    files resolve status-**absent** (`null → 'UNKNOWN'`), so once flat-layout
    support starts *counting* them they would report **"0/4 (0%)"** — four approved
    designs shown as zero progress, feeding ADR-0006's forecast/risk as "behind."
@@ -247,7 +247,7 @@ Verified by probe (2026-08-03):
 - The jig adapter is layout-opinionated: `scanSpecs` in `src/scan.mjs` skips
   non-directory entries and reads `<dir>/spec.md`, so flat `specs/<name>.md`
   yields zero specs; completion derives from `normStatus(data[statusProperty])`.
-- `mystique/docs/superpowers/specs/*.md` are flat, dated design docs using **no
+- The files in that folder are flat, dated design docs using **no
   YAML frontmatter**; the live onboarding smoke renders the card as "execution
   signal unsupported."
 - **Corrected by the frame-critique on this ADR (2026-08-03):** an earlier probe
@@ -288,7 +288,7 @@ Unverified — carried, not asserted:
   driver's prose `Status: Approved` / `APPROVED (brainstorm)` is a *design-review*
   state, not a delivery-completion state (the files are `*-design.md` with
   forward-looking `Refs:`/ticket links and "this work" framing). This ADR
-  therefore does **not** map any such status to `done`; superpowers reports
+  therefore does **not** map any such status to `done`; that folder reports
   completion `unknown`. The general rule — completion only from a recognized
   delivery vocabulary, else `unknownStatus` — is what keeps this correct for any
   future foreign-status project.
@@ -311,7 +311,7 @@ Unverified — carried, not asserted:
   primary signal, the "resolved-root-plus-matching-artifact" boundary is wrong
   and the reframe should shelve pending a better tracked-work signal.
 - If, in practice, every non-jig project also uses jig's exact nested-`spec.md`
-  layout (flat layout never actually occurs beyond superpowers), the `specLayout`
+  layout (flat layout never actually occurs beyond that folder), the `specLayout`
   generalization is over-built relative to Option A — the completion-safety rule
   would then be the only surviving justification for the recast.
 

@@ -17,7 +17,7 @@ decay. Like ADR-0007 it is scoped to the team tier and does not change the
 committed local MVP. It deliberately does **not** resolve the hosted-runtime
 question (whether ADR-0001's zero-dependency / loopback-only constraint is
 amended for a multi-tenant deployment); that remains open and is bound to the
-[secure-small-team-hosting](../releases/secure-small-team-hosting.md) release.
+secure-small-team-hosting release.
 
 **Owner acceptance (2026-08-03):** the per-project API/bearer-token baseline
 (identity option A) is confirmed as sufficient "to get us started for a good
@@ -69,7 +69,7 @@ Two verified constraints shape the options (checked 2026-08-03):
   minted by its CI provider; central verifies signature and claims. No long-lived
   secret, but only available inside supported CI and needs JWKS handling.
 - **C. GitHub App installation identity.** Reuse the App identity planned for
-  [secure-small-team-hosting](../releases/secure-small-team-hosting.md). Strongest
+  secure-small-team-hosting. Strongest
   and consistent with hosted auth, but drags the whole App/session design forward
   as a prerequisite.
 

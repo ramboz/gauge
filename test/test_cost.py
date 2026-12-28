@@ -45,7 +45,7 @@ def test_runs_with_records_and_passes_filters_through(tmp_path, monkeypatch):
 
 def test_keeps_parsed_logs_in_gauge_own_cache_folder(tmp_path, monkeypatch):
     """Bug 005: cost.py re-read every host's whole history on each run. Its `--cache`
-    (jig spec 155) keeps each log's parsed result, in gauge's own cache folder."""
+    keeps each log's parsed result, in gauge's own cache folder."""
     script, log = fake_cost_py(tmp_path)
     monkeypatch.setenv("GAUGE_COST_PY", str(script))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
@@ -57,7 +57,7 @@ def test_keeps_parsed_logs_in_gauge_own_cache_folder(tmp_path, monkeypatch):
 
 
 def test_a_cost_py_without_cache_runs_again_without_it(tmp_path, monkeypatch):
-    """A $GAUGE_COST_PY older than jig spec 155 rejects `--cache`: its records still come
+    """An older $GAUGE_COST_PY rejects `--cache`: its records still come
     through, read the slow way, and nothing is reported as failed."""
     data = write(tmp_path, "data.jsonl", RECORDS.read_text())
     calls = tmp_path / "calls.txt"

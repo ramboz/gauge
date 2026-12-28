@@ -119,8 +119,8 @@ configured source. To observe Gauge itself, configure `stateDir` in a disjoint
 private location.
 
 An executed 2026-07-13 Darwin probe confirmed why identity is required:
-`/Users/ramboz/Projects/misc/gauge` and
-`/System/Volumes/Data/Users/ramboz/Projects/misc/gauge` retained distinct native
+two paths to the same folder, one of them through
+`/System/Volumes/Data`, retained distinct native
 `realpath` strings but reported the same device `16777233` and inode
 `457060892`. The implementation test suite reproduces the general identity-
 alias case on the qualified platform and unit-tests the descriptor comparison

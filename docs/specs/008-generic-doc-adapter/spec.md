@@ -15,7 +15,7 @@ convention as if it were the generic notion of a spec: `scanSpecs` reads only
 `<specsDir>/<dir>/spec.md`, so a project whose specs are **flat**
 `specs/<name>.md` files observes as a blank "execution signal unsupported" card.
 Onboarding the validation corpus (spec 007-03) surfaced a real driver —
-`mystique/docs/superpowers` — whose `specs/` folder holds flat, dated design
+`a-project/docs/areas/two` — whose `specs/` folder holds flat, dated design
 docs. Flat-file-per-spec is a legitimate, common convention; enforcing jig's
 opinion makes Gauge non-generic against exactly the heterogeneous corpus it
 exists to observe.
@@ -51,7 +51,7 @@ truthfully.
   (declared-root-plus-matching-artifact). Config back-compat: `adapters:["jig"]`
   resolves to the preset, no migration.
 - **Out of scope (deferred per ADR-0010):** `statusSource: prose` **extraction**
-  (no project encodes a *delivery* status in prose — superpowers' prose
+  (no project encodes a *delivery* status in prose — that folder's prose
   `Approved` is design-review, not completion); a **declarable custom completion
   vocabulary** and the **foreign-status** (present-but-non-delivery) exclusion
   path (driverless today); adapter **renaming** (`jig` stays the preset name;
@@ -66,7 +66,7 @@ frame-critique rounds. The load-bearing ones this spec inherits:
 
 - **A2 (design-approval ≠ work-completion).** The driver's prose `Status:
   Approved` is a *design-review* state, not delivery-completion; this spec must
-  **not** map it to `done`. superpowers reports completion `unknown`.
+  **not** map it to `done`. That folder reports completion `unknown`.
 - **`normStatus`/`progressOf` grounding.** `normStatus` (`src/lib.mjs`) only
   upper-cases (defines no vocabulary); `progressOf` credits `done = by.DONE` and
   puts every other token in `denom = total - abandoned`. The delivery-vocabulary
