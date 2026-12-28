@@ -1,6 +1,6 @@
 {
   "name": "gauge",
-  "version": "1.0.0-beta.5",
+  "version": "1.0.0-beta.6",
   "description": "What hopper built, what waits for you and what is stuck, where AI spend went, and whether each release will hold: a read-only lens on the pegboard.",
   "author": {
     "name": "ramboz"
