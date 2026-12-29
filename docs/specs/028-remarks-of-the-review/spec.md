@@ -20,7 +20,7 @@ characters, and there are at most five. servo needs no change.
 first 100 comments of a pull request.
 
 Anybody can write a comment that looks like servo's. servo counts only those of the `owners` in `servo.json` on the target branch, and so does gauge. It takes that file from the clone, as
-the last fetch left it (`origin/<branch>`).
+the owner's last fetch left it (`origin/<branch>`). hopper's own fetches go into a repository of its own, and don't count.
 
 ## Slices
 
