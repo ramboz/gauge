@@ -21,16 +21,22 @@ For one person who has agents build things in one or more projects. If you only 
 
 ## Set-up
 
-You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login. You run it from a clone of the release:
+You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login.
+
+**In Claude Code,** install the plugin, in the folder of a project that hopper builds:
 
 ```sh
-git clone --branch v1.0.0-beta.6 https://github.com/ramboz/gauge.git ~/gauge-lean
+claude plugin marketplace add https://raw.githubusercontent.com/ramboz/gauge/v1.0.0-beta.6/.claude-plugin/marketplace.json
+claude plugin install gauge@gauge --scope local
 ```
 
-Now `gauge report` works, in the folder of a project that hopper builds:
+Then start a new session there and ask: "What did hopper build here, and what did it cost?" The plugin's skill runs `gauge report`.
+
+**In a terminal,** take a clone of the release. This one is in a hidden folder, but any place will do:
 
 ```sh
-python3 ~/gauge-lean/bin/gauge report
+git clone --branch v1.0.0-beta.6 https://github.com/ramboz/gauge.git ~/.ai-pegboard/gauge
+python3 ~/.ai-pegboard/gauge/bin/gauge report
 ```
 
 The other commands need a list of your projects, in `~/.config/gauge/config.json`, or in the file that `$GAUGE_CONFIG` names:
@@ -39,16 +45,16 @@ The other commands need a list of your projects, in `~/.config/gauge/config.json
 {"version": 1, "projects": [{"id": "owner/name", "path": "~/code/name"}]}
 ```
 
-Then:
+Then ask "Where did my spending go?", or run:
 
 ```sh
-python3 ~/gauge-lean/bin/gauge spend
+python3 ~/.ai-pegboard/gauge/bin/gauge spend
 ```
 
 The first run fetches one file from jig, `cost.py` at a fixed commit, and reads all your session logs, which can take minutes. Later runs read only what is new. If
 gauge can't report, for instance as there is no list of projects, it says why and exits with 2.
 
-To remove gauge, delete the clone, the list and the folder `gauge` in your user cache.
+To remove gauge, run `claude plugin uninstall gauge@gauge --scope local` in the project, or delete the clone. Then delete the list and the folder `gauge` in your user cache.
 
 ## `gauge report`
 
