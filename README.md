@@ -23,11 +23,11 @@ For one person who has agents build things in one or more projects. If you only 
 
 You need git and Python 3.9 or later, and for `gauge report` also [`gh`](https://cli.github.com) with a login.
 
-**In Claude Code,** install the plugin, in the folder of a project that hopper builds:
+**In Claude Code,** install the plugin from the [pegboard for the betas](https://github.com/ramboz/ai-pegboard/tree/beta), in the folder of a project that hopper builds:
 
 ```sh
-claude plugin marketplace add https://raw.githubusercontent.com/ramboz/gauge/v1.0.0-beta.6/.claude-plugin/marketplace.json
-claude plugin install gauge@gauge --scope local
+claude plugin marketplace add ramboz/ai-pegboard#beta
+claude plugin install gauge@ai-pegboard-beta --scope local
 ```
 
 Then start a new session there and ask: "What did hopper build here, and what did it cost?" The plugin's skill runs `gauge report`.
@@ -54,7 +54,7 @@ python3 ~/.ai-pegboard/gauge/bin/gauge spend
 The first run fetches one file from jig, `cost.py` at a fixed commit, and reads all your session logs, which can take minutes. Later runs read only what is new. If
 gauge can't report, for instance as there is no list of projects, it says why and exits with 2.
 
-To remove gauge, run `claude plugin uninstall gauge@gauge --scope local` in the project, or delete the clone. Then delete the list and the folder `gauge` in your user cache.
+To remove gauge, run `claude plugin uninstall gauge@ai-pegboard-beta --scope local` in the project, or delete the clone. Then delete the list and the folder `gauge` in your user cache.
 
 ## `gauge report`
 
