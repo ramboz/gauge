@@ -1,7 +1,8 @@
 """`gauge report`: what hopper built, what waits for the owner, what is stuck, and what it cost.
 
 hopper's log has the tries, costs and reasons. GitHub, asked through `gh`, says what became of
-each pull request, and counts where the two differ (ADR-0025). Both are only read.
+each pull request, and counts where the two differ (ADR-0025). Both are only read. The remarks of
+servo's review are in the comments that `gh` gives, and `servo.json` says whose count (spec 028).
 """
 
 from __future__ import annotations
@@ -16,8 +17,10 @@ from pathlib import Path
 
 GH, LIMIT = "gh", 200
 FIELDS = ("number,url,title,state,isDraft,isCrossRepository,headRefName,labels,createdAt,"
-          "closedAt,mergedAt,mergedBy,statusCheckRollup")
+          "closedAt,mergedAt,mergedBy,statusCheckRollup,comments,baseRefName")
 ROLLUP = 100  # `gh` gets no more checks than this of a pull request
+COMMENTS = 100  # nor more comments, and those are the first ones
+MARK = "<!-- servo-review "
 NO_START = (None, "", "0001-01-01T00:00:00Z")
 FINE = ("SUCCESS", "SKIPPED", "NEUTRAL")
 # servo's two checks: the key in `--json`, which is the old name too, the new name (servo's
@@ -176,6 +179,58 @@ def _checks(rollup):
     return found
 
 
+def _record(body):
+    """servo's record at the start of a comment, or None if servo wouldn't count it."""
+    if not body.startswith(MARK):
+        return None
+    try:
+        r, end = json.JSONDecoder().raw_decode(body, len(MARK))
+    except (ValueError, RecursionError):
+        return None
+    ok = (body.startswith(" -->", end) and isinstance(r, dict)
+          and isinstance(r.get("commit"), str) and re.fullmatch("[0-9a-f]{40,64}", r["commit"])
+          and type(r.get("round")) is int and 1 <= r["round"] <= 6
+          and r.get("verdict") in ("pass", "fail") and isinstance(r.get("blockers"), list)
+          and all(isinstance(x, str) for x in r["blockers"]))
+    return r if ok else None
+
+
+def _owners(folder, branch):
+    """The `owners` in `servo.json` on `origin/<branch>`, in lower case, or None."""
+    # A clone without all files would fetch a missing one, and so write to the project.
+    argv = ["git", "-C", str(folder), "cat-file", "blob",
+            f"refs/remotes/origin/{branch}:servo.json"]
+    try:
+        env = dict(os.environ, GIT_NO_LAZY_FETCH="1")
+        done = subprocess.run(argv, capture_output=True, env=env)
+        owners = json.loads(done.stdout)["owners"] if done.returncode == 0 else None
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        return None
+    if not isinstance(owners, list):
+        return None
+    return {x.lower() for x in owners if isinstance(x, str)}
+
+
+def _remarks(folder, pull):
+    """The remarks of the last review that counts, or None, and why they aren't known."""
+    unknown = "the remarks of servo's review aren't known: "
+    if pull["comments"] >= COMMENTS:
+        return None, (f"{unknown}`gh` gives only the first {COMMENTS} comments, so the last "
+                      "review may be missing")
+    if not pull["reviews"]:
+        return None, None
+    owners = _owners(folder, pull["base"])
+    if owners is None:
+        return None, (f"{unknown}there is no servo.json on origin/{pull['base']} with a list of "
+                      "`owners` that can be read. It may only be missing in this clone: run "
+                      "`git fetch`")
+    for author, record in reversed(pull["reviews"]):
+        if author in owners:
+            said = record.get("remarks")
+            return [x for x in said if isinstance(x, str)] if isinstance(said, list) else [], None
+    return None, None
+
+
 def _ask_gh(folder, repo, *args):
     """What one `gh pr list` printed, or None, and why it gave no answer."""
     argv = [GH, "pr", "list", *(["-R", repo] if repo else []), "--state", "all", *args]
@@ -208,6 +263,8 @@ def read_github(folder, repo):
             ended = p["mergedAt"] or p["closedAt"]
             rollup = p["statusCheckRollup"]
             others = None if rollup is None else _others(rollup)
+            reviews = [((c["author"] or {}).get("login", "").lower(), _record(c["body"]))
+                       for c in p["comments"]]
             pulls.append({"slice": branch[1], "number": p["number"], "url": p["url"],
                           "title": p["title"], "state": p["state"], "draft": p["isDraft"],
                           "labels": {x["name"] for x in p["labels"]},
@@ -215,6 +272,8 @@ def read_github(folder, repo):
                           "ended": None if p["state"] == "OPEN" else _time(ended),
                           "by": (p["mergedBy"] or {}).get("login"),
                           "checks": _checks(rollup), "others": others,
+                          "base": p["baseRefName"], "comments": len(p["comments"]),
+                          "reviews": [x for x in reviews if x[1]],
                           "complete": rollup is not None and len(rollup) < ROLLUP})
     except (ValueError, KeyError, TypeError, AttributeError):
         return None, "the answer of `gh` can't be read"
@@ -316,6 +375,7 @@ def _row(slice_id, s, pull, since, now):
             "checks_complete": pull and pull["complete"], "merged_by": pull and pull["by"],
             "merged_by_hopper": by_hopper if pull else None,
             "merged_at": ended.isoformat() if ended and state == "merged" else None,
+            "remarks": None,
             "tries": sum(r.get("job") == "worker" and not r.get("void") for r in runs)
             if spent else None, "cost": _costs(runs, elsewhere) if spent else None
             }, runs, ended, elsewhere
@@ -411,6 +471,10 @@ def build(folder, since=None, now=None):
         if since and row["state"] in ("merged", "closed") and latest < since:
             continue
         rows.append(row)
+        if pull and row["state"] == "merged":
+            row["remarks"], unsaid = _remarks(folder, pull)
+            if unsaid:
+                notes.append(f"{slice_id}: {unsaid}")
         if pull and row["state"] not in ("merged", "closed") and not pull["complete"]:
             notes.append(f"{slice_id}: GitHub's answer " + (
                 "doesn't have its checks" if pull["others"] is None else
@@ -482,6 +546,7 @@ def text(data):
             out.append(f"  {r['slice']}  {title}".rstrip())
             out += [f"      {line}" for line in (
                 r["detail"] + (" (by the log alone)" if alone else ""),
+                *(f"remark: {x}" for x in r["remarks"] or ()),
                 reason and f"{label}: {reason}",
                 checks, r["next"] and f"next: {r['next']}", cost, r["pr"]) if line]
     out += [] if rows else ["", f"Nothing from hopper{since}."]
@@ -494,5 +559,6 @@ def text(data):
                        f"{data['earlier_runs']}")
     if data["not_known"]:
         out += ["", "Not known", *(f"  - {x}" for x in data["not_known"])]
-    return "".join(re.sub(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", " ", line) + "\n"
-                   for line in out)
+    # Also half of a surrogate pair, which JSON can hold and a terminal can't be given.
+    unfit = r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]"
+    return "".join(re.sub(unfit, " ", line) + "\n" for line in out)
