@@ -291,7 +291,7 @@ def test_6_the_log_alone_doesnt_know_the_checks(shop, code):
 
 def test_7_the_fields_of_today_stay(ask):
     found = ask(run(), run("scan", "FAILURE", workflow=""))
-    assert set(found) == {
+    assert set(found) - {"remarks"} == {  # that one is new with 028-01
         "slice", "title", "state", "state_from", "decision", "detail", "next", "reason", "pr",
         "checks", "merged_by", "merged_by_hopper", "merged_at", "tries", "cost", "other_checks",
         "checks_complete"}
@@ -306,8 +306,10 @@ def test_7_the_fields_of_today_stay(ask):
 @pytest.mark.parametrize("others", [(), (run(),), many(100)])
 def test_8_gauge_asks_the_same_as_today(shop, ask, others):
     ask(*others)
-    assert shop.calls() == ["pr list -R acme/shop --state all --search head:hopper/ --limit 200 "
-                            f"--json {FIELDS}"]
+    [call] = shop.calls()
+    asked, fields = call.split(" --json ")
+    assert asked == "pr list -R acme/shop --state all --search head:hopper/ --limit 200"
+    assert set(fields.split(",")) - {"baseRefName", "comments"} == set(FIELDS.split(","))  # 028-01
 
 
 # 9: README
