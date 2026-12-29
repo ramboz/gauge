@@ -64,6 +64,7 @@ hopper in acme/shop, 2026-03-02 07:15
 Merged: 1
   001-01  feat: Show the price with tax
       by hopper, 2026-03-01 22:41
+      remark: src/price.py:12, the tax rate is written out twice
       tries: 1, $0.62; reviews: 1, $0.11
       https://github.com/acme/shop/pull/7
 
@@ -83,6 +84,9 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
 - If hopper's last run ended early, the report says so at the top: `hopper stopped early at 2026-03-01 23:41: the day's limit: …`.
 - A failed or running check of any kind keeps the report from saying "merge it": it is named after servo's two, and the report says to look first.
   gauge doesn't know which checks are required, and doesn't see one that hasn't begun to exist.
+- A `remark: ` line under a merged slice is something that servo's review remarked and didn't hold the pull request up for. It comes from servo's comment on the pull request,
+  of the last review only. As in servo, a comment counts only if its author is one of the `owners` in `servo.json` on the target branch, as your clone's last `git fetch` left it
+  (`origin/<branch>`). If that can't be read, or the pull request has 100 comments or more, the report says that the remarks aren't known.
 - servo's two checks also have new names, `servo-tests-and-rules` and `servo-code-review`. The report shows the ones that GitHub has. `--json` keeps the keys `servo` and `servo-review` for both.
 - What isn't known stands at the end: lines of the log that can't be read, slices that another computer built, no answer from GitHub.
 - With `--since`, tries and costs are those that started since then. What isn't merged or closed is shown however old it is, and the report says how many
@@ -96,11 +100,13 @@ Cost: at least $2.02 (1 without a known cost, for which hopper counts the cap of
  "slices": [{"slice": "001-02", "state": "waiting", "state_from": "github", "decision": false,
              "next": "merge it or close it", "reason": null, "pr": "https://github.com/acme/shop/pull/8",
              "checks": {"servo": "passed", "servo-review": "passed"}, "tries": 2,
-             "other_checks": [], "checks_complete": true,
+             "other_checks": [], "checks_complete": true, "remarks": null,
              "cost": {"builder": {"usd": 1.2, "complete": false, "runs": 2, "unknown_runs": 1,
                                   "running": 0, "cap_usd": 1.5}}}],
  "unreadable_lines": 0, "unknown_kinds": {}, "not_known": []}
 ```
+
+`remarks` is the list for a merged slice, and empty if the last review had none. It is `null` if the slice isn't merged, if no review was found, or if it isn't known.
 
 `other_checks` lists the checks besides servo's two that aren't fine, each with its `name`, `workflow` and `result`. It is `null` if the checks aren't known
 at all. `checks_complete` is `false` if GitHub's answer may lack a check. Both are `null` without a pull request from GitHub.

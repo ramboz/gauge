@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 tests: acceptance/test_028_01.py
 ---
 
@@ -29,3 +29,9 @@ tests: acceptance/test_028_01.py
 The made-up pull requests in `test/test_report.py` lack the two new fields. Add them there. Don't make gauge accept that they are missing, as `gh` gives each field that it is asked for.
 
 ## Notes
+
+- `git` reads `servo.json` with `GIT_NO_LAZY_FETCH=1`, so that a clone without all files never fetches one, which would write to the project. There the remarks are "not known", and `git fetch` may not help. Not tried
+  with such a clone; an older git ignores the variable.
+- `round` has to be a whole number written as one: `1.0` isn't counted. ` -->` has to follow the object directly.
+- With 100 comments the line is there also if none of them is a review. An empty list of `owners` is a list: nothing counts, and nothing is said.
+- Half a surrogate pair (`\ud800`) in a remark is printed as a space, as it would end the report otherwise.

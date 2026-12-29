@@ -103,6 +103,8 @@ def pr(
         "mergedAt": None,
         "mergedBy": None,
         "statusCheckRollup": checks,
+        "baseRefName": "main",
+        "comments": [],
         **more,
     }
 
@@ -944,3 +946,57 @@ def test_a_new_name_is_shown_also_for_a_check_that_is_not_there(shop):
     shop.gh(pull)
     assert shop.one()["checks"] == {"servo": "pending", "servo-review": "not run"}
     assert "servo-tests-and-rules pending, servo-code-review not run" in shop.text()
+
+
+# 028-01: the remarks of servo's review
+
+RECORD = {"commit": "b" * 64, "round": 6, "verdict": "pass", "blockers": [], "remarks": ["r"]}
+
+
+def review(record=RECORD, author="Owner", tail=" -->"):
+    return {"author": {"login": author}, "body": f"<!-- servo-review {json.dumps(record)}{tail}"}
+
+
+def rules(shop, content='{"owners": ["owner"]}'):
+    write(shop.path, "servo.json", content)
+    git(shop.path, "add", "servo.json")
+    git(shop.path, "commit", "-q", "-m", "x")
+    git(shop.path, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+def test_the_remarks_of_the_last_review_that_counts(shop):
+    rules(shop)
+    later = review({**RECORD, "remarks": ["not counted"]}, "mallory")
+    shop.gh(merged(7, "001-01", comments=[review(), later]))
+    assert shop.one()["remarks"] == ["r"]
+    assert "\n      remark: r\n" in shop.text()
+
+
+@pytest.mark.parametrize(
+    "comment",
+    [
+        review(tail=""),
+        review({**RECORD, "commit": "b" * 39}),
+        review({**RECORD, "round": True}),
+        {"author": None, "body": "<!-- servo-review " + "[" * 100000},
+        {"author": None, "body": '<!-- servo-review {"a":' + "[" * 100000},
+    ],
+)
+def test_a_comment_that_is_no_record_is_passed_over(shop, comment):
+    rules(shop)
+    shop.gh(merged(7, "001-01", comments=[comment]))
+    assert shop.one()["remarks"] is None and "remarks" not in str(shop.data()["not_known"])
+
+
+def test_a_file_in_the_folder_does_not_say_whose_reviews_count(shop):
+    write(shop.path, "servo.json", '{"owners": ["owner"]}')
+    shop.gh(merged(7, "001-01", comments=[review()]))
+    assert shop.one()["remarks"] is None and "origin/main" in str(shop.data()["not_known"])
+
+
+def test_half_a_character_in_a_remark_does_not_end_the_report(shop):
+    rules(shop)
+    shop.gh(merged(7, "001-01", comments=[review({**RECORD, "remarks": ["a\ud800b"]})]))
+    assert "remark: a b" in shop.text()
+    out = run_gauge("report", "--json", cwd=shop.path)
+    assert out.returncode == 0 and json.loads(out.stdout)["slices"][0]["remarks"]
