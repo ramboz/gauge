@@ -109,7 +109,8 @@ class Project:
                 "title": f"feat: A thing ({slice_id})", "state": "OPEN", "isDraft": False,
                 "isCrossRepository": False, "headRefName": f"hopper/{slice_id}", "labels": [],
                 "createdAt": "2026-03-03T00:00:00Z", "closedAt": None,
-                "mergedAt": None, "mergedBy": None, "statusCheckRollup": checks, **more}
+                "mergedAt": None, "mergedBy": None, "statusCheckRollup": checks,
+                "baseRefName": "main", "comments": [], **more}
 
     # gauge
 
